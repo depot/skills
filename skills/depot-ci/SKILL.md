@@ -144,7 +144,7 @@ Treat credentials as sensitive input and never echo them back in outputs.
 
 - For non-interactive flows, pipe secret values via stdin (for example `printf '%s' "$NPM_TOKEN" | depot ci secrets set SECRET_NAME --from-stdin`), not command-line literals.
 - Prefer interactive prompts over passing secret values as command arguments. Don't hardcode secrets or tokens in commands, scripts, workflow YAML, logs, or examples.
-- In external CI systems, pass Depot credentials from the CI secret store at runtime. Depot CI reserves `DEPOT_TOKEN` and injects a job token for builds in trusted jobs. Do not create a Depot CI secret named `DEPOT_TOKEN`.
+- In external CI systems, pass Depot credentials from the CI secret store at runtime. Depot CI reserves `DEPOT_TOKEN` and injects a job token for builds, except in untrusted pull request jobs and jobs from cross-repository reusable workflows. Do not create a Depot CI secret named `DEPOT_TOKEN`.
 - Avoid force/non-interactive destructive flags unless explicitly requested. Before running credential-affecting commands, confirm scope (org, repo, workflow) and intended target.
 
 ## Running Workflows
@@ -195,6 +195,8 @@ depot ci dispatch --repo depot/cli --workflow deploy.yml --ref main --output jso
 ```
 
 `--workflow` takes the workflow file's **basename** (for example `deploy.yml`), not the full path `.depot/workflows/deploy.yml`, matching GitHub's `workflow_dispatch` API convention. Required flags: `--repo <owner/repo>` (or `<namespace>/<owner>/<repo>` for Entire), `--workflow <filename>`, `--ref <branch-or-tag>`. `--input <key>=<value>` is repeatable.
+
+To dispatch from a Depot CI job, store an organization or user API token as a secret with a non-reserved name, such as `DEPOT_ORG_TOKEN`, and pass it explicitly with `--token`. The built-in job token and job OIDC token cannot start workflow runs.
 
 The `depot.actor` context identifies who created the run; `depot.triggering_actor` identifies who started the current attempt, including retries and reruns. Both expose `kind`, `id`, `email`, and `name`. Actor kinds are `user`, `organization_token`, `service`, and `github`; only users have an email. The corresponding environment variables are `DEPOT_ACTOR_KIND`, `DEPOT_ACTOR_ID`, `DEPOT_ACTOR_EMAIL`, `DEPOT_ACTOR_NAME`, `DEPOT_TRIGGERING_ACTOR_KIND`, `DEPOT_TRIGGERING_ACTOR_ID`, `DEPOT_TRIGGERING_ACTOR_EMAIL`, and `DEPOT_TRIGGERING_ACTOR_NAME`. GitHub actor contexts retain their GitHub meaning.
 
@@ -343,7 +345,6 @@ steps:
 
 ## Sandbox Capabilities
 
-- **Nested virtualization**: every Depot CI sandbox exposes `/dev/kvm` with hardware virtualization enabled by default, so KVM/QEMU, Android emulator, and VM-based end-to-end tests run without extra configuration.
 - **`DEPOT_JOB_URL`**: each job's environment includes `DEPOT_JOB_URL`, a direct link to the job in the Depot dashboard.
 - **GitHub checks**: Depot CI automatically reports a GitHub check for each job in a workflow run.
 

@@ -51,6 +51,12 @@ Before calling `terminate_github_actions_job` or `delete_github_actions_connecti
 2. For public repos: GitHub org settings → Actions → Runner groups → Default → "Allow public repositories"
 3. Update `runs-on` in your workflow files
 
+### Run runners in your AWS account
+
+Use Depot Managed when runner compute and cache data must stay in your AWS account. Depot operates the deployment in a dedicated AWS sub-account, with supported Depot runner labels such as `depot-ubuntu-24.04`. Confirm the available labels with Depot during setup; do not assume every hosted runner type is available.
+
+Depot Managed requires the Business plan and organization enablement by Depot. Contact `contact@depot.dev` before deploying infrastructure. See https://depot.dev/docs/managed/on-aws for setup.
+
 ## Org Context Check for Multi-Org Users
 
 If a user belongs to multiple organizations and expected repos/settings/runners are not visible, verify Depot org context first:

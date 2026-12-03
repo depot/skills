@@ -56,6 +56,8 @@ For `issues` or `discussions`, approve the requested read or write permission on
 
 Request `code-quality`, `issues`, and `discussions` explicitly. The `read-all` and `write-all` shorthands exclude these permissions to preserve compatibility with older Depot Code Access installations.
 
+Approve `code-quality` in the Depot Code Access installation before requesting it. Unlike `issues` and `discussions`, an ungranted `code-quality` permission prevents job token creation instead of being omitted.
+
 ### Expressions
 
 Contexts: `github`, `env`, `vars`, `secrets`, `needs`, `strategy`, `matrix`, `steps`, `job`, `runner`, `inputs`, `depot`.
