@@ -44,10 +44,12 @@ Origin compatibility findings identify actions that fail or have reduced functio
 The command applies these changes, each documented with inline comments, and writes a header comment to every migrated file summarizing them:
 
 - **`runs-on` labels** are remapped from GitHub runner labels (like `ubuntu-latest`) to their Depot equivalents (like `depot-ubuntu-latest`).
-- **Unavailable GitHub runner labels** remain unchanged and produce a warning. Custom or conflicting labels also produce migration-summary warnings. Select a supported Depot Ubuntu runner before activating the workflow.
+- **Unavailable GitHub runner labels** remain unchanged and produce a warning. Custom or conflicting labels also produce migration-summary warnings. Select a supported Depot Linux or macOS runner before activating the workflow.
 - **Unsupported triggers** (like `release` or `issues`) are removed from the `on:` block with a comment explaining why.
 - **Jobs with unsupported features** are commented out entirely, with a `DISABLED` comment.
 - **`.github/` path references** in copied workflow and action files are rewritten to their `.depot/` equivalents.
+
+macOS migration maps `macos-latest`, `macos-15`, and `macos-26` to their `depot-` equivalents. GitHub's `xcode-27` maps to `depot-macos-27`. The same mappings apply to each label's `-xlarge` variant. Labels such as `macos-14`, `macos-15-intel`, and `macos-latest-large` remain unchanged with warnings.
 
 For the full compatibility matrix, see `github-actions-compatibility.md` in this directory.
 

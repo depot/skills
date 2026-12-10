@@ -104,20 +104,21 @@ Same sizes and pricing as Intel. Add `-arm` suffix:
 Windows Server 2022 also available: `depot-windows-2022`, etc.
 **Windows limitation:** No Hyper-V (AWS EC2 limitation), so Docker workloads that require it are unlikely to work.
 
-### macOS (Apple M2 on macOS 15, M4 on macOS 26)
+### macOS (Apple M2 on macOS 15, M4 on macOS 26 and 27)
 
 | Label | Disk | $/min |
 |-------|------|-------|
-| `depot-macos-26` / `depot-macos-latest` | 400 GB | $0.08 |
+| `depot-macos-27` | 400 GB | $0.08 |
+| `depot-macos-26` | 400 GB | $0.08 |
 | `depot-macos-15` | 400 GB | $0.08 |
 
 For current job CPU and memory allocations, see https://depot.dev/docs/github-actions/runner-types#macos-runners. macOS 14 is no longer available; replace `depot-macos-14` with a supported label.
 
-macOS is NOT fully elastic — fixed pool with FIFO queuing.
+macOS jobs queue when demand exceeds available capacity. Allow for hardware-related delays when planning concurrent jobs.
 
 ### Aliases
 
-`depot-ubuntu-latest` → Ubuntu 24.04, `depot-windows-latest` → Windows 2025, `depot-macos-latest` → macOS 26
+`depot-ubuntu-latest` → Ubuntu 24.04, `depot-windows-latest` → Windows 2025. Use an explicit macOS label to pin the OS version.
 
 ## Migration Example
 

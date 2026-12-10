@@ -98,9 +98,9 @@ For container images, prefer Depot Registry. When GitHub Packages is required, a
 
 ## Runner labels
 
-Use the documented Ubuntu labels below for x86_64 and Arm jobs. Windows labels are unsupported. Confirm macOS availability with Depot before migrating macOS jobs.
+Use Ubuntu labels for Linux x86_64 and Arm jobs. Use `depot-macos-15`, `depot-macos-26`, or `depot-macos-27` for macOS Arm64 jobs. Windows labels are unsupported.
 
-Supported labels:
+Linux labels:
 
 | Label                       | Sandbox size | CPUs | RAM    |
 | --------------------------- | ------------ | ---- | ------ |
@@ -119,6 +119,10 @@ Supported labels:
 | `depot-ubuntu-24.04-arm-32` | `32x128`     | 32   | 128 GB |
 | `depot-ubuntu-24.04-arm-64` | `64x256`     | 64   | 256 GB |
 
+
+For current macOS sandbox sizes, see https://depot.dev/docs/ci/overview#macos-arm64-sandboxes. Pin an explicit macOS version when the OS matters. Custom images and cache disk mounting work only on Linux sandboxes.
+
+macOS costs $0.08 per minute, billed per second. Each elapsed macOS minute consumes approximately 13.3 included sandbox minutes. Linux uses $0.00005 per vCPU-second and a 2-vCPU baseline for included minutes.
 
 Jobs without a `depot-*` label fall back to `depot-ubuntu-latest`. Check migration warnings and choose a supported label instead of relying on fallback behavior.
 

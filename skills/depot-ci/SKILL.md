@@ -202,7 +202,7 @@ The `depot.actor` context identifies who created the run; `depot.triggering_acto
 
 ## Custom Images
 
-Build a custom image once and reuse it across jobs to skip repeated setup steps. A custom image is a snapshot of a Depot CI sandbox, stored in your org's Depot registry, that any job in any workflow can reference by name.
+Build a custom image once and reuse it across Linux jobs to skip repeated setup steps. A custom image is a snapshot of a Depot CI Linux sandbox, stored in your org's Depot registry. Custom images and cache disk mounting are not supported on macOS sandboxes.
 
 ### Build the image
 
@@ -434,7 +434,7 @@ Read the compatibility reference when you need to answer or act on any of the fo
 - Which expression contexts (`github`, `env`, `vars`, `secrets`, `needs`, `strategy`, `matrix`, `steps`, `job`, `runner`, `inputs`, `depot`) and functions (`always()`, `success()`, `failure()`, `cancelled()`, `case()`, `contains()`, `startsWith()`, `endsWith()`, `format()`, `join()`, `toJSON()`, `fromJSON()`, `hashFiles()`) are available.
 - Which `permissions` scopes work (`actions`, `checks`, `code-quality`, `contents`, `discussions`, `id-token`, `issues`, `packages`, `pull-requests`, `security-events`, `statuses`). Request `code-quality`, `issues`, and `discussions` explicitly because `read-all` and `write-all` exclude them.
 - Which action types run (JavaScript Node 12/16/20/24, Composite, Docker).
-- Which `runs-on` labels and sandbox sizes to use, how unrecognized labels are treated, and when to confirm macOS availability with Depot.
+- Which Linux or macOS `runs-on` labels and sandbox sizes to use, and how unrecognized labels are treated.
 - Diagnosing why `depot ci migrate` auto-disabled a job, stripped a trigger from `on:`, or remapped a `runs-on` label.
 - Calling cross-repository reusable workflows with supported refs and repository access.
 - Checking fork pull request trust and environment secret selection, including unsupported GitHub environment protections.
@@ -462,4 +462,4 @@ your-repo/
 | Expecting branch/env variants need the dashboard | The CLI manages variants directly via `--repo`/`--env`/`--branch`/`--workflow` selectors |
 | Running in the wrong org context              | Check `depot org show`, list with `depot org list`, then switch org or pass `--org <id>` |
 | Forgetting `--org` flag with multiple orgs    | Migration or run commands may miss the expected repo/workflow; specify `--org <id>`      |
-| Workflows with Windows or macOS runner labels | Windows is unsupported; confirm macOS availability with Depot before migration |
+| Workflows with Windows runner labels | Windows is unsupported; use supported Linux or macOS labels from the compatibility reference |
