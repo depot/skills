@@ -307,6 +307,12 @@ For custom image names, use a registry access token. Organization owners create 
 
 Use `depot pull` for saved project builds and tags, and `docker pull` for custom or pull-through repositories. CLI pull tokens cover only `<project-id>` and its descendant paths. Use a registry access token with Pull permission for other names.
 
+For Docker pulls in Depot CI steps, save a Pull registry access token as the `DEPOT_REGISTRY_TOKEN` secret and pass the secret through the step environment. Log in before pulling; do not rely on the automatic registry login used by Depot GitHub Actions runners:
+
+```bash
+printf '%s' "$DEPOT_REGISTRY_TOKEN" | docker login <org-id>.registry.depot.dev -u x-token --password-stdin
+```
+
 **Pull-through cache:** Depot Registry can proxy an external registry and cache its layers on the CDN, so repeat pulls skip the upstream hop (faster CI pulls, global distribution, simpler auth for registries like Google Artifact Registry). Configure an upstream in Registry Settings; supported providers are Docker Hub, GitHub Container Registry, GitLab Container Registry, Quay.io, AWS ECR, Google Artifact Registry, Azure Container Registry, and custom registries. Pull-through must be set when the repository is created, it can't be added to an existing repository.
 
 Cached mutable tags such as `latest` are not refreshed from upstream on every pull. Use a new immutable tag or digest to select updated content. Missing or reclaimed content still requires the upstream registry, so caching does not guarantee availability during an upstream outage.

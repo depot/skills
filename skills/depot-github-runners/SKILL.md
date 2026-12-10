@@ -160,7 +160,17 @@ Actions using the GitHub Actions cache API automatically use **Depot Cache** —
 |moonrepo |Env vars set — just run `moon run build`                      |
 |Xcode 26+|Compilation caching uses Depot Cache automatically on Depot macOS runners|
 
-Cache behavior: repository-scoped, no branch isolation, encrypted, up to 1000 MiB/s throughput, configurable retention (7/14/30 days).
+Cache behavior: repository-scoped, encrypted, up to 1000 MiB/s throughput, configurable retention (7/14/30 days).
+
+With branch isolation enabled, GitHub Actions cache entries follow these scopes:
+
+| Job | Can restore from | Can save to |
+| --- | ---------------- | ----------- |
+| Default branch | Default branch only | Default branch |
+| Feature branch | Its own branch and the default branch | Its own branch |
+| Pull request | The same pull request, its target branch, and the default branch | The same pull request |
+
+Read-only cache access can restore permitted entries but cannot save new ones. Cache keys and `restore-keys` match within these scopes. See https://depot.dev/docs/cache/integrations/github-actions for details.
 
 To disable auto-cache: org settings → turn off "Allow Actions jobs to automatically connect to Depot Cache."
 

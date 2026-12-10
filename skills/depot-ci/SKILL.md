@@ -402,6 +402,7 @@ Full command index, all in `references/runs-and-debugging.md`:
 | `depot ci workflow show` | One workflow's executions, jobs, and attempts |
 | `depot ci status` | Full run → workflow → job → attempt hierarchy |
 | `depot ci logs` | Fetch or `--follow` job logs; JSON/JSONL export |
+| `depot ci steps` | Recorded step status and timing for one attempt |
 | `depot ci summary` | GitHub Actions step summary markdown for an attempt |
 | `depot ci metrics` | CPU and memory utilization for an attempt, job, or run |
 | `depot ci artifacts` | `list` run artifacts and `download` one by ID |
@@ -433,10 +434,10 @@ Read the compatibility reference when you need to answer or act on any of the fo
 - Which expression contexts (`github`, `env`, `vars`, `secrets`, `needs`, `strategy`, `matrix`, `steps`, `job`, `runner`, `inputs`, `depot`) and functions (`always()`, `success()`, `failure()`, `cancelled()`, `case()`, `contains()`, `startsWith()`, `endsWith()`, `format()`, `join()`, `toJSON()`, `fromJSON()`, `hashFiles()`) are available.
 - Which `permissions` scopes work (`actions`, `checks`, `code-quality`, `contents`, `discussions`, `id-token`, `issues`, `packages`, `pull-requests`, `security-events`, `statuses`). Request `code-quality`, `issues`, and `discussions` explicitly because `read-all` and `write-all` exclude them.
 - Which action types run (JavaScript Node 12/16/20/24, Composite, Docker).
-- Which `runs-on` Depot runner labels and sandbox sizes Depot CI supports (x86_64 and Arm only, no macOS nor Windows), and how unrecognized labels are treated.
+- Which `runs-on` labels and sandbox sizes to use, how unrecognized labels are treated, and when to confirm macOS availability with Depot.
 - Diagnosing why `depot ci migrate` auto-disabled a job, stripped a trigger from `on:`, or remapped a `runs-on` label.
 - Calling cross-repository reusable workflows with supported refs and repository access.
-- Recommending workarounds for known unsupported features (fork-triggered PRs, deployment environments).
+- Checking fork pull request trust and environment secret selection, including unsupported GitHub environment protections.
 
 For routine migrate, run, secrets, or debug tasks that don't depend on a specific GHA feature, you don't need to load `references/github-actions-compatibility.md`.
 
@@ -461,4 +462,4 @@ your-repo/
 | Expecting branch/env variants need the dashboard | The CLI manages variants directly via `--repo`/`--env`/`--branch`/`--workflow` selectors |
 | Running in the wrong org context              | Check `depot org show`, list with `depot org list`, then switch org or pass `--org <id>` |
 | Forgetting `--org` flag with multiple orgs    | Migration or run commands may miss the expected repo/workflow; specify `--org <id>`      |
-| Workflows with Windows or macOS runner labels | Depot CI supports Ubuntu sandboxes; select a compatible job and runner before migration |
+| Workflows with Windows or macOS runner labels | Windows is unsupported; confirm macOS availability with Depot before migration |
