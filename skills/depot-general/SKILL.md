@@ -358,8 +358,8 @@ const build = await depot.build.v1.BuildService.createBuild(
 |Startup  |$200/mo|5,000/mo            |20,000/mo       |20,000/mo         |250 GB|
 |Business |Custom |Custom              |Custom          |Custom            |Custom|
 
-Per-second billing, no minimums. Overage rates: Docker builds $0.04/minute, GitHub Actions runners $0.006/minute, Depot CI $0.00005/second/vCPU. Additional cache: $0.20/GB/month.
+Per-second billing, no minimums. Overage rates: Docker builds $0.04/minute, GitHub Actions runners from $0.006/minute, Depot CI Linux $0.00005/second/vCPU, and Depot CI macOS $0.08/minute. Additional cache: $0.20/GB/month.
 
-Depot CI, Depot Sandboxes, and Depot Managed Agents share the sandbox allowance. Included minutes use a 2-vCPU baseline; a 4-vCPU sandbox consumes two included minutes per elapsed minute. Container build and GitHub Actions runner allowances remain separate.
+Depot CI, Depot Sandboxes, and Depot Managed Agents share the sandbox allowance. Included Linux minutes use a 2-vCPU baseline; a 4-vCPU sandbox consumes two included minutes per elapsed minute. Each macOS minute consumes approximately 13.3 included sandbox minutes. Container build and GitHub Actions runner allowances remain separate.
 
 Developer and Startup plans include 1,000,000 passing test results each month. Additional passing results cost $1 per 1,000,000. Failed, errored, and skipped results are free.

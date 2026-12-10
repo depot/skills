@@ -33,9 +33,13 @@ Limit when a variant is selected by combining one or more rules:
 - **Repository**: select when the workflow runs in a specific repository.
 - **Branch**: select when the branch name matches; supports glob patterns like `release/*`.
 - **Workflow**: select when the workflow file matches; supports glob patterns like `deploy-*.yaml`.
-- **Environment**: select when the job's GitHub `environment` field matches exactly. Provides compatibility with GitHub Environment Secrets. Jobs without an `environment` field never match environment rules.
+- **Environment**: select when the job's `environment` name matches exactly, including case. Jobs without an `environment` field never match environment rules. GitHub environment reviewers, wait timers, and deployment-branch protections are not enforced.
 
 Within a single rule kind, alternatives broaden availability (`branch=main` OR `branch=release/*`). Across kinds, the variant must satisfy all rule kinds (`branch=main` AND `environment=production`).
+
+For deployment credentials, combine repository and protected-branch selectors, then protect that branch in GitHub. Workflow trigger filters do not restrict secret availability. Check every variant: an unrestricted fallback can still supply the same secret name when a restricted variant does not match.
+
+For `pull_request`, branch rules match the source branch, not the target. The job executes the merge ref, so a trusted source branch can still merge unreviewed target code. Fork pull requests receive no user secrets; same-repository pull requests can receive matching secrets. `pull_request_target` is trusted and runs the default branch, including for fork pull requests. Never execute untrusted pull request code with deployment credentials.
 
 ## Resolution priority
 

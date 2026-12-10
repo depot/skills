@@ -12,6 +12,7 @@ Full command surface for finding, inspecting, monitoring, debugging, and mutatin
 - [`depot ci workflow show`](#depot-ci-workflow-show) — one workflow's executions, jobs, attempts
 - [`depot ci status`](#depot-ci-status) — full run → workflow → job → attempt hierarchy
 - [`depot ci logs`](#depot-ci-logs) — fetch or follow job logs
+- [`depot ci steps`](#depot-ci-steps): recorded step status and timing
 - [`depot ci summary`](#depot-ci-summary) — step summary markdown
 - [`depot ci metrics`](#depot-ci-metrics) — CPU and memory utilization
 - [`depot ci artifacts`](#depot-ci-artifacts) — list and download run artifacts
@@ -186,6 +187,26 @@ Combined modes:
 - Each `line` event carries `timestamp`, `timestamp_ms`, `stream` (`stdout`/`stderr`), `step_key`, `step_id`, `step_name`, `line_number`, and `body`.
 - `--output-file` cannot be combined with `--follow`. Use `--output json --output-file logs.jsonl` to download a JSONL export.
 - If you pass a run or job ID that hasn't started yet, the command waits up to 30 seconds for the latest attempt to start, then streams logs as they arrive.
+
+---
+
+## `depot ci steps`
+
+Read recorded step status and timing for one job attempt. Use an attempt ID from `depot ci status`; run, workflow, and job IDs are not accepted.
+
+```bash
+depot ci steps <attempt-id>
+depot ci steps --attempt <attempt-id> --output json
+```
+
+| Flag | Description |
+| ---- | ----------- |
+| `--attempt <id>` | Alternative to the positional attempt ID; do not combine them |
+| `-o, --output` | Output format: `text` (default) or `json` |
+
+JSON includes `attempt_id`, `job_id`, `attempt_status`, `available`, `complete`, `truncated`, and `steps`. Check these indicators before interpreting results: `available: false` means no report was recorded, `complete: false` means the final report is missing, and `truncated: true` means the capture limit was reached.
+
+Step records include status, result, attempt count, timestamps, and optional `duration_ms` (a string in JSON). Running, skipped, or incompletely recorded steps can lack a duration. Missing timing is not zero: do not infer durations from log timestamps. Cache timings measure elapsed work in the attempt, not time saved.
 
 ---
 

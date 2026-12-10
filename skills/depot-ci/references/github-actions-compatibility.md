@@ -38,9 +38,23 @@ Pin a full 40-character commit SHA or a version tag such as `v1`, `v1.2`, or `v1
 
 For private or internal sources, the caller must be a trusted private repository in the same GitHub organization, and the Depot Code Access app needs source-repository access. External workflows require a GitHub caller. External jobs cannot use deployment environments, snapshots, or custom runner images. Cross-repository `secrets: inherit` requires an eligible trusted private caller in the same GitHub organization; prefer explicit secret mappings when inheritance is not needed.
 
+### Skipping push runs
+
+To skip a push-triggered run, include `[skip ci]`, `[ci skip]`, `[no ci]`, `[skip actions]`, or `[actions skip]` in the commit message. These markers are case-sensitive. Alternatively, end the message with two empty lines followed by `skip-checks: true`. Do not rely on push skip markers to suppress other event types.
+
+### Pull request trust
+
+Fork `pull_request`, `pull_request_review`, and `pull_request_review_comment` runs receive no user secrets and a read-only `GITHUB_TOKEN`. Same-repository pull requests can receive matching secrets.
+
+`pull_request_target` runs the default-branch workflow and is trusted even for fork pull requests. Do not run untrusted pull request code in a job that receives secrets or a write token.
+
+### Environments
+
+Use `environment: production`, `environment.name`, or an expression-valued environment name to select matching secrets and variables. Names match exactly and are case-sensitive. Depot does not enforce GitHub environment reviewers, wait timers, or deployment-branch protections. Read [secrets-and-variables.md](secrets-and-variables.md) before restricting deployment credentials.
+
 ### Job level
 
-`name`, `needs`, `if`, `permissions`, `outputs`, `env`, `defaults`, `timeout-minutes`, `concurrency`, `strategy` (matrix, fail-fast, max-parallel), `continue-on-error`, `container`, `services`, `uses` (reusable workflows), `with`, `secrets`, `secrets.inherit`, `steps`, `snapshot` (custom images from sandbox snapshots)
+`name`, `needs`, `if`, `permissions`, `outputs`, `env`, `environment` (name selection only), `defaults`, `timeout-minutes`, `concurrency`, `strategy` (matrix, fail-fast, max-parallel), `continue-on-error`, `container`, `services`, `uses` (reusable workflows), `with`, `secrets`, `secrets.inherit`, `steps`, `snapshot` (custom images from sandbox snapshots)
 
 ### Step level
 
@@ -72,9 +86,8 @@ Actions declaring Node 12, 16, or 20 run on Node.js 24 by default. `ACTIONS_ALLO
 
 ## Not Supported
 
-- **Fork-triggered PRs**: `pull_request` and `pull_request_target` from forks not supported yet.
-- **Non-Ubuntu runners**: Depot CI has no Windows or macOS sandboxes. Do not assume a migrated runner label preserves the original operating system.
-- **Deployment environments**: the `environment` field is not supported.
+- **Windows runners**: Windows runner labels are not supported.
+- **GitHub environment protections**: required reviewers, wait timers, and deployment-branch protections are not enforced.
 - **GitHub-specific event triggers**: `branch_protection_rule`, `check_run`, `check_suite`, `create`, `deployment`, `discussion_comment`, `fork`, `gollum`, `image_version`, `issues`, `label`, `milestone`, `page_build`, `public`, `pull_request_comment`, `registry_package`, `release`, `status`, `watch`.
 
 ### GitHub Packages authentication
@@ -85,9 +98,9 @@ For container images, prefer Depot Registry. When GitHub Packages is required, a
 
 ## Runner labels
 
-Depot CI sandboxes are x86_64 and arm only. There is no macOS or Windows support: those Depot GitHub Actions runner labels (`depot-macos-*`, `depot-windows-*`) are not compatible with Depot CI.
+Use Ubuntu labels for Linux x86_64 and Arm jobs. Use `depot-macos-15`, `depot-macos-26`, or `depot-macos-27` for macOS Arm64 jobs. Windows labels are unsupported.
 
-Supported labels:
+Linux labels:
 
 | Label                       | Sandbox size | CPUs | RAM    |
 | --------------------------- | ------------ | ---- | ------ |
@@ -106,6 +119,10 @@ Supported labels:
 | `depot-ubuntu-24.04-arm-32` | `32x128`     | 32   | 128 GB |
 | `depot-ubuntu-24.04-arm-64` | `64x256`     | 64   | 256 GB |
 
+
+For current macOS sandbox sizes, see https://depot.dev/docs/ci/overview#macos-arm64-sandboxes. Pin an explicit macOS version when the OS matters. Custom images and cache disk mounting work only on Linux sandboxes.
+
+macOS costs $0.08 per minute, billed per second. Each elapsed macOS minute consumes approximately 13.3 included sandbox minutes. Linux uses $0.00005 per vCPU-second and a 2-vCPU baseline for included minutes.
 
 Jobs without a `depot-*` label fall back to `depot-ubuntu-latest`. Check migration warnings and choose a supported label instead of relying on fallback behavior.
 

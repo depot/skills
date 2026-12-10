@@ -75,9 +75,9 @@ Scope trust policies by matching the `sub` claim from left to right. Full form f
 spiffe://identity.depot.dev/org/<orgID>/ci/github/<owner>/<repo>/ref/<ref>/sandbox/<sandboxID>
 ```
 
-Use `ci/origin` for Origin-hosted repositories and `ci/code` for standalone Depot Code repositories. Origin and Depot Code mirrors of GitHub repositories use `ci/github`. Entire uses `ci/entire/<namespace>/<owner>/<repo>`; see `entire.md` for its namespaces. The token's `forge` claim is `github`, `origin`, `code`, or `entire` and matches the subject's forge segment.
+Use `ci/origin` for Origin-hosted repositories and `ci/code` for Depot Code repositories, including GitHub mirrors. The run's repository host determines the forge, not the upstream repository. Entire uses `ci/entire/<namespace>/<owner>/<repo>`; see `entire.md` for its namespaces. The token's `forge` claim is `github`, `origin`, `code`, or `entire` and matches the subject's forge segment.
 
-Update older trust policies that match Origin-hosted or standalone Depot Code repositories with `ci/github` to use `ci/origin` or `ci/code`, respectively. If the repository name lacks the expected segments or the run has no ref, the subject falls back to `spiffe://identity.depot.dev/org/<orgID>/sandbox/<sandboxID>`.
+Update older trust policies that match Origin-hosted or Depot Code repositories with `ci/github` to use `ci/origin` or `ci/code`, respectively. If the repository name lacks the expected segments or the run has no ref, the subject falls back to `spiffe://identity.depot.dev/org/<orgID>/sandbox/<sandboxID>`.
 
 Match the stable segments you need, then wildcard the remainder. The trust domain, organization ID, repository owner and name, and full Git ref are stable for their respective resources. Depot creates a new sandbox ID for every job, so never pin the final `sandbox/<sandboxID>` segment.
 
@@ -96,9 +96,11 @@ AWS IAM exposes standard OIDC claims such as `aud` and `sub`, but it does not ex
 | | GitHub Actions | Depot CI |
 |---|---|---|
 | Issuer (`iss`) | `https://token.actions.githubusercontent.com` | `https://identity.depot.dev` |
-| Subject (`sub`) | `repo:owner/repo:ref:refs/heads/main` | `spiffe://identity.depot.dev/org/<orgID>/ci/github/<owner>/<repo>/ref/<ref>/sandbox/<sandboxID>` |
+| Subject (`sub`) | Immutable: `repo:owner@123456/repo@456789:ref:refs/heads/main`; legacy: `repo:owner/repo:ref:refs/heads/main` | `spiffe://identity.depot.dev/org/<orgID>/ci/github/<owner>/<repo>/ref/<ref>/sandbox/<sandboxID>` |
 | Repo/branch scoping | `sub` (encoded in the subject) | `sub`; match stable segments and wildcard the per-job sandbox suffix |
 | JWKS endpoint | `https://token.actions.githubusercontent.com/.well-known/jwks.json` | `https://identity.depot.dev/keys` |
+
+GitHub.com uses immutable subjects for repositories created, renamed, or transferred after July 15, 2026, and for repositories that opt in. Match the actual subject, including owner and repository IDs when present, while preserving branch or environment restrictions. See [GitHub's immutable subject announcement](https://github.blog/changelog/2026-04-23-immutable-subject-claims-for-github-actions-oidc-tokens/).
 
 Add `https://identity.depot.dev` as a new identity provider and create a new trust policy rather than modifying the existing GitHub Actions one, so both providers work in parallel during the transition.
 
@@ -119,6 +121,6 @@ The ID claims depend on the repository forge:
 | `entire` | Entire repository ID | Entire project ID |
 | `code` | Depot Code repository ID | Depot organization ID (`org_id`) |
 
-IDs can overlap across forges. Match `forge` alongside either ID in trust policies. Depot Code mirrors of GitHub repositories use `forge: github` and GitHub IDs.
+IDs can overlap across forges. Match `forge` alongside either ID in trust policies. Depot Code mirrors use `forge: code`, the Depot Code repository ID, and the Depot organization ID.
 
 Use the exact organization ID from Depot settings for `org_id` and the `/org/<orgID>/` subject segment. Do not add an `org_` prefix.
