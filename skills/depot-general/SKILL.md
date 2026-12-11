@@ -4,7 +4,8 @@ description: >
   Use for Depot setup and account tasks that are not specific to one Depot product. Use when the user
   wants to install the Depot CLI, sign in with `depot login`, choose an organization, create or change
   Depot projects, set up `depot.json`, manage API tokens or OIDC trust policies, read invoices, usage,
-  or credits, redeem a credit code, reset a build cache, search the Depot documentation, or use the
+  or credits, redeem a credit code, reset a build cache, configure Go or Rust compiler caches
+  (`depot gocache`, `depot cargo`), search the Depot documentation, or use the
   Depot API and SDKs. Covers the `depot` CLI and the Depot MCP tools, such as `list_projects`,
   `list_trust_policies`, `list_invoices`, `get_current_period_usage`, and `search_docs`. For container
   builds, GitHub Actions runners, or Depot CI, use the matching Depot skill.
@@ -250,6 +251,12 @@ Read finalized invoices with `depot org invoices list`, `depot org invoices get 
 
 Both invoice listings accept `--page-size` (1–100, default 50) and `--page-token`. Continue with `nextPageToken` until absent, even after an empty page. Results include finalized invoices from previous or canceled subscriptions and standalone invoices.
 
+`depot usage` reads recorded usage as JSON: `series` (UTC daily usage and period totals), `breakdown` (by project, repository, workflow, job, or runner), `report` (structured export rows), `current` (billing-period usage), and `agents` (agent sandbox usage). Values are usage quantities, not invoice amounts.
+
+Supply an organization API token (read-only supported) through `--token` or `DEPOT_TOKEN`. The token selects the organization; `depot org switch` does not apply. User tokens from `depot login` are not accepted.
+
+`depot usage breakdown` returns one page per call. Pass `nextPageToken` through `--page-token` until empty, even after an empty page. Keep the same filters and time range.
+
 Billing is per-organization. Configure usage caps, OIDC trust relationships, GitHub App connections, and cloud connections from org settings.
 
 For an active self-service Stripe subscription, an organization owner can schedule cancellation under General settings → Danger Area → Cancel subscription. The subscription stays active until the billing period ends. Use Keep subscription there to undo pending cancellation; contact support for Business plans or other billing providers.
@@ -314,6 +321,25 @@ depot cache reset --project <id>
 depot configure-docker              # Install Depot as Docker plugin + default builder
 depot configure-docker --uninstall  # Remove
 ```
+
+### Language toolchain caches
+
+Use Depot Cache for Go and Rust builds outside containers:
+
+```bash
+# Go 1.24 or later
+go env -w GOCACHEPROG="depot gocache"        # persistent setting
+GOCACHEPROG="depot gocache" go build ./...   # per-command
+
+# Rust
+cargo install sccache                        # prerequisite
+depot cargo build --release
+depot cargo --org <org-id> test
+```
+
+`depot gocache` uses `depot login` credentials or a token (`--token`/`DEPOT_TOKEN`). Use `--organization` to override the current organization. The local cache directory (`--dir`) defaults to `GOCACHE` or, when unset, `<user-cache-directory>/go-build`. If `GOCACHE` is relative or set to `off`, unset it or set an absolute path before building. The `--dir` flag does not bypass Go's validation.
+
+`depot cargo` requires `sccache` on `PATH`. Managed-run tokens are rejected; supply a long-lived token through `DEPOT_TOKEN` or `DEPOT_CACHE_TOKEN`. Both commands use `DEPOT_CACHE_HOST`, defaulting to `https://cache.depot.dev`.
 
 ## GitHub Actions: Depot Actions Reference
 
