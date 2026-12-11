@@ -253,9 +253,9 @@ Both invoice listings accept `--page-size` (1–100, default 50) and `--page-tok
 
 `depot usage` reads recorded usage as JSON: `series` (UTC daily usage and period totals), `breakdown` (by project, repository, workflow, job, or runner), `report` (structured export rows), `current` (billing-period usage), and `agents` (agent sandbox usage). Values are usage quantities, not invoice amounts.
 
-Supply an organization API token, including a read-only token, through `--token` or `DEPOT_TOKEN`. The token selects the organization; `depot org switch` does not change it. User tokens from `depot login` are not accepted.
+Supply an organization API token (read-only supported) through `--token` or `DEPOT_TOKEN`. The token selects the organization; `depot org switch` does not apply. User tokens from `depot login` are not accepted.
 
-Each `depot usage breakdown` invocation returns one page. Pass `nextPageToken` through `--page-token` until empty, keeping the same filters and time range. Continue even after an empty page so usage reports include every group.
+`depot usage breakdown` returns one page per call. Pass `nextPageToken` through `--page-token` until empty, even after an empty page. Keep the same filters and time range.
 
 Billing is per-organization. Configure usage caps, OIDC trust relationships, GitHub App connections, and cloud connections from org settings.
 
@@ -322,22 +322,22 @@ depot configure-docker --uninstall  # Remove
 
 ### Language toolchain caches
 
-Depot Cache also backs Go and Rust compiler caches outside container builds:
+Use Depot Cache for Go and Rust builds outside containers:
 
 ```bash
-# Go: remote compiler cache through the GOCACHEPROG protocol
+# Go
 go env -w GOCACHEPROG="depot gocache"        # persistent setting
 GOCACHEPROG="depot gocache" go build ./...   # per-command
 
-# Rust: wrap cargo with sccache pointed at Depot Cache
+# Rust
 cargo install sccache                        # prerequisite
 depot cargo build --release
 depot cargo --org <org-id> test
 ```
 
-`depot gocache` requires `depot login` or a token (`--token`/`DEPOT_TOKEN`). It defaults to the current organization; use `--organization` to override. The local cache directory (`--dir`) defaults to the absolute path in `GOCACHE`, or `<user-cache-directory>/go-build` when `GOCACHE` is unset. A relative `GOCACHE` path or `GOCACHE=off` leaves no default directory and causes an error unless `--dir` is supplied.
+`depot gocache` uses `depot login` credentials or a token (`--token`/`DEPOT_TOKEN`). Use `--organization` to override the current organization. The local cache directory (`--dir`) defaults to `GOCACHE` or, when unset, `<user-cache-directory>/go-build`. A relative `GOCACHE` path or `GOCACHE=off` requires an explicit `--dir`.
 
-`depot cargo` requires `sccache` on `PATH` and a long-lived token. It rejects managed-run tokens, so pass `DEPOT_TOKEN` or `DEPOT_CACHE_TOKEN`. Both commands honor `DEPOT_CACHE_HOST` (default `https://cache.depot.dev`).
+`depot cargo` requires `sccache` on `PATH`. Managed-run tokens are rejected; supply a long-lived token through `DEPOT_TOKEN` or `DEPOT_CACHE_TOKEN`. Both commands use `DEPOT_CACHE_HOST`, defaulting to `https://cache.depot.dev`.
 
 ## GitHub Actions: Depot Actions Reference
 
