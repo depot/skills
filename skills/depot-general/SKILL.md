@@ -325,7 +325,7 @@ depot configure-docker --uninstall  # Remove
 Use Depot Cache for Go and Rust builds outside containers:
 
 ```bash
-# Go
+# Go 1.24 or later
 go env -w GOCACHEPROG="depot gocache"        # persistent setting
 GOCACHEPROG="depot gocache" go build ./...   # per-command
 
@@ -335,7 +335,7 @@ depot cargo build --release
 depot cargo --org <org-id> test
 ```
 
-`depot gocache` uses `depot login` credentials or a token (`--token`/`DEPOT_TOKEN`). Use `--organization` to override the current organization. The local cache directory (`--dir`) defaults to `GOCACHE` or, when unset, `<user-cache-directory>/go-build`. A relative `GOCACHE` path or `GOCACHE=off` requires an explicit `--dir`.
+`depot gocache` uses `depot login` credentials or a token (`--token`/`DEPOT_TOKEN`). Use `--organization` to override the current organization. The local cache directory (`--dir`) defaults to `GOCACHE` or, when unset, `<user-cache-directory>/go-build`. If `GOCACHE` is relative or set to `off`, unset it or set an absolute path before building. The `--dir` flag does not bypass Go's validation.
 
 `depot cargo` requires `sccache` on `PATH`. Managed-run tokens are rejected; supply a long-lived token through `DEPOT_TOKEN` or `DEPOT_CACHE_TOKEN`. Both commands use `DEPOT_CACHE_HOST`, defaulting to `https://cache.depot.dev`.
 
