@@ -10,6 +10,8 @@ These lists describe GitHub repositories. For Entire, read `entire.md`; for Orig
 
 `name`, `run-name`, `on`, `permissions`, `env`, `concurrency`, `defaults`, `jobs`, `on.workflow_call` (with inputs, outputs, secrets)
 
+Workflows started by one event share `github.run_id` and `GITHUB_RUN_ID`. Include `github.workflow` in keys that must distinguish workflows, for example `concurrency.group: ${{ github.workflow }}-${{ github.run_id }}`.
+
 ### Triggers
 
 `push` (branches, tags, paths), `pull_request` (branches, paths), `pull_request_target`, `pull_request_review`, `pull_request_review_comment`, `issue_comment` (created, edited, deleted), `discussion` (with `types`), `delete`, `deployment_status`, `repository_dispatch` (with `types`), `schedule`, `workflow_call`, `workflow_dispatch` (with inputs), `workflow_run`, `merge_group`

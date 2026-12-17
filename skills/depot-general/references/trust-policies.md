@@ -19,3 +19,5 @@ List returns one page. `--page-size` accepts 1–250 and defaults to 250. Pass `
 | `buildkite` | `--organization-slug`, `--pipeline-slug` | None |
 
 Adding an existing policy returns its saved settings without changing restrictions. Use `update` with the applicable restriction flag and an explicit `true` or `false`; only supplied flags change. Provider identities cannot be edited: add the replacement and remove the old policy. Removing a policy revokes its authorization without a confirmation prompt, so confirm the intended project and policy before execution.
+
+To restrict a GitHub relationship further, use **Workflow file** and **Allowed branches** in the dashboard's trust relationship form. These fields aren't CLI flags. Workflow file matches the path in `workflow_ref`, such as `.github/workflows/build.yml`, not the workflow's display name. Allowed branches takes comma-separated exact branch names, such as `main, release/v1`; tag and pull-request refs are rejected. Open **Edit trust relationship** to change either restriction.

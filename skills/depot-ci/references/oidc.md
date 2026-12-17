@@ -75,9 +75,9 @@ Scope trust policies by matching the `sub` claim from left to right. Full form f
 spiffe://identity.depot.dev/org/<orgID>/ci/github/<owner>/<repo>/ref/<ref>/sandbox/<sandboxID>
 ```
 
-Use `ci/origin` for Origin-hosted repositories and `ci/code` for Depot Code repositories, including GitHub mirrors. The run's repository host determines the forge, not the upstream repository. Entire uses `ci/entire/<namespace>/<owner>/<repo>`; see `entire.md` for its namespaces. The token's `forge` claim is `github`, `origin`, `code`, or `entire` and matches the subject's forge segment.
+Use the forge recorded on the run and token when selecting a trust policy; a GitHub upstream alone doesn't determine the subject. Origin runs use `ci/origin`; Depot Code runs use `ci/code`. Entire uses `ci/entire/<namespace>/<owner>/<repo>`; see `entire.md` for its namespaces. The token's `forge` claim is `github`, `origin`, `code`, or `entire` and matches the subject's forge segment.
 
-Update older trust policies that match Origin-hosted or Depot Code repositories with `ci/github` to use `ci/origin` or `ci/code`, respectively. If the repository name lacks the expected segments or the run has no ref, the subject falls back to `spiffe://identity.depot.dev/org/<orgID>/sandbox/<sandboxID>`.
+For runs reporting `forge: origin` or `forge: code`, update older policies from `ci/github` to `ci/origin` or `ci/code`, respectively. Keep `ci/github` for runs reporting `forge: github`. If the repository name lacks the expected segments or the run has no ref, the subject falls back to `spiffe://identity.depot.dev/org/<orgID>/sandbox/<sandboxID>`.
 
 Match the stable segments you need, then wildcard the remainder. The trust domain, organization ID, repository owner and name, and full Git ref are stable for their respective resources. Depot creates a new sandbox ID for every job, so never pin the final `sandbox/<sandboxID>` segment.
 
@@ -121,6 +121,6 @@ The ID claims depend on the repository forge:
 | `entire` | Entire repository ID | Entire project ID |
 | `code` | Depot Code repository ID | Depot organization ID (`org_id`) |
 
-IDs can overlap across forges. Match `forge` alongside either ID in trust policies. Depot Code mirrors use `forge: code`, the Depot Code repository ID, and the Depot organization ID.
+IDs can overlap across forges. Match `forge` alongside either ID in trust policies. For mirrored repositories, use the IDs reported by the run's forge rather than assuming the upstream repository's IDs.
 
 Use the exact organization ID from Depot settings for `org_id` and the `/org/<orgID>/` subject segment. Do not add an `org_` prefix.

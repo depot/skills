@@ -11,6 +11,7 @@ Full command surface for finding, inspecting, monitoring, debugging, and mutatin
 - [`depot ci workflow list`](#depot-ci-workflow-list) — list workflow executions with job counts
 - [`depot ci workflow show`](#depot-ci-workflow-show) — one workflow's executions, jobs, attempts
 - [`depot ci status`](#depot-ci-status) — full run → workflow → job → attempt hierarchy
+- [`depot ci job`](#depot-ci-job): requested runner, attempt resources, and end reasons
 - [`depot ci logs`](#depot-ci-logs) — fetch or follow job logs
 - [`depot ci steps`](#depot-ci-steps): recorded step status and timing
 - [`depot ci summary`](#depot-ci-summary) — step summary markdown
@@ -153,6 +154,19 @@ In the JSON tree, `download_available` becomes `true` and `download_command` app
 
 ---
 
+## `depot ci job`
+
+Inspect a job's requested `runs-on` labels or image and size, plus each attempt's runner, result, end reason, and error. Get the job ID from `depot ci status <run-id> --output json`.
+
+```bash
+depot ci job <job-id>
+depot ci job --job <job-id> --output json
+```
+
+Use a positional job ID or `--job`, not both. `--output` accepts `text` or `json`. Attempt resources include CPUs, memory in MiB, disk in GiB, and architecture. Unreported resources appear as `-` in text and are omitted from JSON; don't treat them as zero or infer actual resources from the requested label.
+
+---
+
 ## `depot ci logs`
 
 Fetches and prints log output for a CI job. Accepts a run ID, job ID, or attempt ID; when given a run or job ID it resolves to the latest attempt automatically.
@@ -262,6 +276,8 @@ depot ci metrics --run <run-id> --output json
 
 Run-level queries can hit a server-side sample limit; the error suggests narrowing to `--job <job-id>` or `<attempt-id>`. JSON shape depends on the form: `--attempt`/positional includes the full per-sample `samples` array; `--job` and `--run` return per-attempt summary stats without `samples`.
 
+When available, `stats.oom_kill_count` reports processes observed killed for lack of memory. A reported zero means none were observed; an absent count means no count was reported.
+
 ---
 
 ## `depot ci artifacts`
@@ -337,7 +353,7 @@ JSON includes `state` (`empty`, `grouped_failures`, `focused_failure`, or `over_
 
 ## `depot tests`
 
-Lists parsed test results. This is a top-level command (`depot tests`, not `depot ci tests`). Choose exactly one backend: `--ci` or `--gha`.
+Lists parsed test results. This is a top-level command (`depot tests`, not `depot ci tests`). By default, lookup tries Depot CI before GitHub Actions. Use `--ci` or `--gha` to restrict lookup; the flags are mutually exclusive.
 
 - **`--ci`**: Depot CI results. The ID may be a run, job, or attempt ID; run and job IDs resolve to the latest matching attempt, matching `depot ci logs`.
 - **`--gha`**: GitHub Actions results. The ID may be a GitHub Actions job ID or the stored Depot GitHub job row ID.
@@ -353,8 +369,8 @@ depot tests <attempt-id> --ci --output json
 | -------------------- | ----------------------------------------------------------------------------------- |
 | `--ci`               | Read Depot CI test results                                                           |
 | `--gha`              | Read GitHub Actions test results                                                     |
-| `--job <key>`        | Depot CI job key to select when the ID is a run (`--ci` only)                        |
-| `--workflow <path>`  | Depot CI workflow path to filter jobs, for example `ci.yml` (`--ci` only)            |
+| `--job <key>`        | Depot CI job key to select when the ID is a run; selects CI lookup                  |
+| `--workflow <path>`  | Depot CI workflow path to filter jobs, for example `ci.yml`; selects CI lookup      |
 | `--status <name>`    | Test status to include: `unknown`, `passed`, `failed`, `errored`, `skipped`; repeatable |
 | `--suite <name>`     | Test suite name to include                                                           |
 | `--test <name>`      | Test case name to include                                                            |
@@ -364,7 +380,7 @@ depot tests <attempt-id> --ci --output json
 | `--page-token <tok>` | Token to fetch the next page                                                         |
 | `--output`           | Output format: `auto` (default), `table`, or `json` (no `-o` shorthand)              |
 
-`--job` and `--workflow` can only be used with `--ci`.
+`--job` and `--workflow` select Depot CI lookup and cannot be combined with `--gha`.
 
 ---
 
