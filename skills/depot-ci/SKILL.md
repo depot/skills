@@ -401,10 +401,11 @@ Full command index, all in `references/runs-and-debugging.md`:
 | `depot ci workflow list` | List workflow executions with per-job counts; filter by `--name` |
 | `depot ci workflow show` | One workflow's executions, jobs, and attempts |
 | `depot ci status` | Full run → workflow → job → attempt hierarchy |
+| `depot ci job` | Requested runner and each attempt's actual resources, result, and end reason |
 | `depot ci logs` | Fetch or `--follow` job logs; JSON/JSONL export |
 | `depot ci steps` | Recorded step status and timing for one attempt |
 | `depot ci summary` | GitHub Actions step summary markdown for an attempt |
-| `depot ci metrics` | CPU and memory utilization for an attempt, job, or run |
+| `depot ci metrics` | CPU, memory, and observed out-of-memory kills for an attempt, job, or run |
 | `depot ci artifacts` | `list` run artifacts and `download` one by ID |
 | `depot ci diagnose` | Diagnose a failed run/workflow/job/attempt with grouped failures and fixes |
 | `depot tests` | List parsed test results; `--ci` or `--gha`, with status/suite/test filters |

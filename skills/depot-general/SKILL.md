@@ -119,7 +119,7 @@ depot logout                          # Remove saved token
 
 Configure in Project Settings → Trust Relationships. No static secrets, just short-lived credentials.
 
-Use `depot projects trust-policy` to list, add, update, or remove GitHub, GitLab, CircleCI, and Buildkite policies with an organization API token. Read `references/trust-policies.md` for provider flags, pagination, and restrictions.
+Use `depot projects trust-policy` to list, add, update, or remove GitHub, GitLab, CircleCI, and Buildkite policies with an organization API token. Read `references/trust-policies.md` for provider flags, pagination, and dashboard-only GitHub workflow and branch restrictions.
 
 |CI Provider       |Configuration                                                                                   |
 |------------------|------------------------------------------------------------------------------------------------|

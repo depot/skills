@@ -170,6 +170,9 @@ With branch isolation enabled, GitHub Actions cache entries follow these scopes:
 | Default branch | Default branch only | Default branch |
 | Feature branch | Its own branch and the default branch | Its own branch |
 | Pull request | The same pull request, its target branch, and the default branch | The same pull request |
+| Merge queue (`merge_group`) | Its temporary branch and the default branch | Its temporary branch |
+
+Different merge queue branches cannot restore each other's entries, even with matching keys. Save shared entries from a default-branch workflow for reuse across merge groups and pull requests.
 
 Read-only cache access can restore permitted entries but cannot save new ones. Cache keys and `restore-keys` match within these scopes. See https://depot.dev/docs/cache/integrations/github-actions for details.
 
