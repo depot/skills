@@ -1,6 +1,6 @@
 # Depot CI: secrets and variables reference
 
-Full command and flag reference for `depot ci secrets` and `depot ci vars`, plus the variant model and how Depot resolves a matching variant at run time. SKILL.md keeps the concept and the common commands; load this file for complete flag tables, the `set`/`bulk`/`get` subcommands, and the resolution rules.
+Use `depot ci secrets` and `depot ci vars` to manage values and select where they apply.
 
 **Common flags:** every subcommand also accepts `--org <id>` (required when the user belongs to multiple organizations) and `--token <token>`. They're omitted from the per-command tables below.
 
@@ -16,7 +16,7 @@ Full command and flag reference for `depot ci secrets` and `depot ci vars`, plus
 
 ## The variant model
 
-A secret or variable name groups one or more **variants**. A variant holds a value plus optional availability selectors (`--repo`, `--env`, `--branch`, `--workflow`) that match jobs by repository, GitHub environment, branch, and workflow file. A variant with no selectors applies to every job in the organization. This lets one name resolve to different values depending on workflow context, for example a different `DATABASE_URL` for `production` vs `staging`, or for one repo vs all repos.
+A secret or variable name groups **variants**: values with optional `--repo`, `--env`, `--branch`, and `--workflow` selectors. For example, `DATABASE_URL` can differ between production and staging. A variant with no selectors applies organization-wide, subject to job trust rules.
 
 Variants are managed from the CLI (selectors on `add`, `set`, `bulk`, `get`, `list`, `remove`) or in the dashboard ([Depot CI workflows](https://depot.dev/orgs/_/workflows) → Settings → Secrets/Variables → Add variant). Secrets are encrypted at rest and never readable after creation; variable values can be read back.
 
@@ -39,7 +39,11 @@ Within a single rule kind, alternatives broaden availability (`branch=main` OR `
 
 For deployment credentials, combine repository and protected-branch selectors, then protect that branch in GitHub. Workflow trigger filters do not restrict secret availability. Check every variant: an unrestricted fallback can still supply the same secret name when a restricted variant does not match.
 
-For `pull_request`, branch rules match the source branch, not the target. The job executes the merge ref, so a trusted source branch can still merge unreviewed target code. Fork pull requests receive no user secrets; same-repository pull requests can receive matching secrets. `pull_request_target` is trusted and runs the default branch, including for fork pull requests. Never execute untrusted pull request code with deployment credentials.
+For `pull_request`, `pull_request_review`, and `pull_request_review_comment`, branch rules match `refs/pull/<number>/merge`, or `refs/changes/<number>/merge` on Origin. Neither the source nor target branch matches. Use `--branch 'refs/pull/*/merge'` (Origin: `'refs/changes/*/merge'`) to include pull requests; broad patterns such as `**` exclude them. A merged `pull_request` with activity `closed` matches the destination branch instead.
+
+Fork pull requests receive no user secrets; same-repository pull requests can receive matching secrets. `pull_request_target` is trusted and matches the default branch, including for forks. Never execute untrusted pull request code with deployment credentials.
+
+Runs with uploaded workflow content or a workspace patch don't match branch selectors. Uploaded workflows also lack a stored filename, so exact `--workflow` selectors exclude them. Check every variant with the same value; an unrestricted fallback can still expose it. Use **Preview context** in the dashboard to check matching, including a ref such as `refs/pull/1/merge` for pull requests.
 
 ## Resolution priority
 
@@ -50,8 +54,6 @@ When multiple variants match a job, Depot picks the most specific:
 3. Branch and workflow rules: literal matches win over globs, narrower globs win over broader globs (`release/v2` beats `release/*`).
 
 For a repo to override an org-wide environment variant, create a variant with both the repository scope **and** the environment rule.
-
-To preview which variant resolves for a given workflow context, open the dashboard secret or variable create/edit page, expand the **Secret variants** or **Variable variants** list, and enter a sample context (repo, branch, workflow file, environment). The matching variant is highlighted.
 
 ---
 
@@ -104,7 +106,7 @@ cat .env | depot ci secrets bulk production --from-stdin --branch 'release/*'
 
 ### `depot ci secrets get`
 
-Shows one secret variant with full, untruncated attributes (the value is still never returned). Errors if zero or more than one variant matches; narrow with `--variant-id`, the optional variant positional, or selectors.
+Shows one variant's full attributes, never its value. Exactly one variant must match; narrow with `--variant-id`, the optional variant positional, or selectors.
 
 | Flag                  | Description                                                              |
 | --------------------- | ----------------------------------------------------------------------- |

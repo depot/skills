@@ -1,27 +1,23 @@
 ---
 name: depot-general
 description: >
-  Use for Depot setup and account tasks that are not specific to one Depot product. Use when the user
-  wants to install the Depot CLI, sign in with `depot login`, choose an organization, create or change
-  Depot projects, set up `depot.json`, manage API tokens or OIDC trust policies, read invoices, usage,
-  or credits, redeem a credit code, reset a build cache, configure Go or Rust compiler caches
-  (`depot gocache`, `depot cargo`), search the Depot documentation, or use the
-  Depot API and SDKs. Covers the `depot` CLI and the Depot MCP tools, such as `list_projects`,
-  `list_trust_policies`, `list_invoices`, `get_current_period_usage`, and `search_docs`. For container
-  builds, GitHub Actions runners, or Depot CI, use the matching Depot skill.
+  Set up the Depot CLI, authentication, organizations, projects, and `depot.json`. Use for API
+  tokens, OIDC trust policies, invoices, usage, credits, build cache resets, Go and Rust caches
+  (`depot gocache`, `depot cargo`), docs search, and Depot API or SDK access. For container builds,
+  GitHub Actions runners, or Depot CI, use the matching Depot skill.
 ---
 
 # Depot General: CLI, Auth, and Project Setup
 
-Depot is a build acceleration platform. This skill covers CLI installation, authentication, project configuration, and organization management. For product-specific guidance, see the depot-container-builds, depot-github-runners, or depot-ci skills.
+Use this skill for shared Depot setup and account tasks. For product-specific work, use depot-container-builds, depot-github-runners, or depot-ci.
 
 ## Depot MCP Tools
 
-Use the Depot MCP tools when they are available. Where there is no shell, as in ChatGPT, the tools are the only way to act on Depot. Where both the tools and the `depot` CLI are available, either works. Use the CLI for tasks that change local files or local credentials, such as `depot init`, `depot login`, and `depot configure-docker`.
+Use Depot MCP tools or the CLI for account tasks. Use the CLI to change local files or credentials: `depot init`, `depot login`, and `depot configure-docker`.
 
-The user signs in to Depot when they connect the tools. The tools act on the organization that the user selected at that time. If expected projects are missing, ask the user to confirm which organization they connected.
+MCP tools use the organization selected during connection. If expected projects are missing, confirm the connected organization.
 
-The tools never return or accept secret values. No tool creates an API token, because a new token is a secret value. Do not ask the user to paste a token or secret into the conversation. To create a token, the user uses the Depot dashboard or `depot login` in their own terminal.
+MCP tools neither accept nor return secret values and cannot create API tokens. Don't request tokens or secrets in chat. Have the user create tokens in the Depot dashboard or run `depot login` in their terminal.
 
 | Task | Tool |
 | ---- | ---- |
@@ -251,35 +247,13 @@ Read finalized invoices with `depot org invoices list`, `depot org invoices get 
 
 Both invoice listings accept `--page-size` (1–100, default 50) and `--page-token`. Continue with `nextPageToken` until absent, even after an empty page. Results include finalized invoices from previous or canceled subscriptions and standalone invoices.
 
-`depot usage` reads recorded usage as JSON: `series` (UTC daily usage and period totals), `breakdown` (by project, repository, workflow, job, or runner), `report` (structured export rows), `current` (billing-period usage), and `agents` (agent sandbox usage). Values are usage quantities, not invoice amounts.
-
-Supply an organization API token (read-only supported) through `--token` or `DEPOT_TOKEN`. The token selects the organization; `depot org switch` does not apply. User tokens from `depot login` are not accepted.
-
-`depot usage breakdown` returns one page per call. Pass `nextPageToken` through `--page-token` until empty, even after an empty page. Keep the same filters and time range.
-
 Billing is per-organization. Configure usage caps, OIDC trust relationships, GitHub App connections, and cloud connections from org settings.
 
 For an active self-service Stripe subscription, an organization owner can schedule cancellation under General settings → Danger Area → Cancel subscription. The subscription stays active until the billing period ends. Use Keep subscription there to undo pending cancellation; contact support for Business plans or other billing providers.
 
 ### Command Triage for Multi-Org Users
 
-If a user belongs to multiple organizations and reports "missing" projects, workflows, or runs, verify Depot org context first:
-
-```bash
-# 1) Confirm current org
-depot org show
-
-# 2) See all orgs user can access
-depot org list
-
-# 3) Either switch default org...
-depot org switch <org-id>
-
-# ...or keep current default and target commands explicitly, for example:
-depot ci run --org <org-id> --workflow .depot/workflows/ci.yml
-```
-
-Prefer explicit `--org <org-id>` for scripted/automated commands to avoid accidental cross-org confusion.
+For missing projects, workflows, or runs, check `depot org show` and `depot org list`. Switch with `depot org switch <org-id>`, or pass `--org <org-id>` where supported. Prefer explicit `--org` in scripts. Organization-token commands use the token's organization instead.
 
 ## Command Safety Guardrails
 
@@ -353,7 +327,9 @@ depot cargo --org <org-id> test
 
 ## Usage Analysis
 
-Use `depot usage series` for daily usage and period totals, and `depot usage breakdown` to attribute usage to projects, repositories, workflows, runners, or jobs. Supply an organization API token through `DEPOT_TOKEN` or `--token`; read-only organization tokens work. The token selects the organization, not `org switch`, and stored login tokens are not supported.
+`depot usage` returns JSON usage quantities, not invoice amounts: `series` for UTC daily usage and period totals, `breakdown` for attribution, `current` for billing-period usage, `report` for export rows, and `agents` for remote-agent session usage.
+
+Supply an organization API token through `DEPOT_TOKEN` or `--token`. The token selects the organization; `org switch` and stored login tokens don't apply. Dashboard-created organization tokens also grant write access.
 
 Read `references/usage-analysis.md` for time ranges, filters, pagination, and interpretation before comparing usage or reporting totals.
 

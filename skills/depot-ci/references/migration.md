@@ -1,6 +1,6 @@
 # Depot CI: migration reference
 
-Detail for `depot ci migrate` and its subcommands, the transformations migration applies, and manual setup. SKILL.md keeps the high-level "Getting Started" flow; load this file for the subcommand flag tables and the exact set of changes migration makes to your workflows.
+Migrate GitHub Actions workflows with `depot ci migrate`, or use the individual phases below.
 
 **Common flags:** `depot ci migrate` and its subcommands accept `--forge <github|origin|entire>` (default `github`), `-y` / `--yes`, `--org <id>` (required when the user belongs to multiple organizations), and `--token <token>`.
 
@@ -10,7 +10,7 @@ Use `--forge=entire` for Entire repositories with CLI v2.103.3 or later. Preflig
 
 ## Migrate subcommands
 
-`depot ci migrate` runs the full flow: a preflight check, then copying and transforming selected workflows into `.depot/workflows/`, then reporting the secrets and variables they reference. Each phase is also a standalone subcommand:
+`depot ci migrate` checks access, copies and transforms selected workflows, and reports referenced secrets and variables. Run each phase separately with:
 
 ```bash
 # Validate auth, detect the repo, check the Depot Code Access GitHub App is installed

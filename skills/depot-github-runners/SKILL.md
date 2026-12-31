@@ -1,24 +1,20 @@
 ---
 name: depot-github-runners
 description: >
-  Use for GitHub Actions jobs that run on Depot runners. Use when the user wants to set up Depot
-  runners, choose a runner label and size, use Ubuntu, Arm, Windows, or macOS runners, or set up Depot
-  Cache, Tailscale, or Dependabot. Also use to find, read, and debug these jobs,
-  their logs, test results, CPU and memory use, and job analytics, and when the user mentions
-  `depot-ubuntu`, `depot-windows`, or `depot-macos` labels or `depot jobs`. Covers the `depot` CLI and
-  the Depot MCP tools, such as `list_github_actions_jobs`, `search_github_actions_logs`, and
-  `get_github_actions_job_metrics`.
+  Configure and debug GitHub Actions jobs on Depot runners using `depot jobs` or Depot MCP
+  tools. Use for `depot-ubuntu`, `depot-windows`, and `depot-macos` labels, runner sizing,
+  Arm support, Depot Cache, Tailscale, Dependabot, logs, test results, and job metrics.
 ---
 
 # Depot GitHub Actions Runners
 
-Depot provides managed, ephemeral, single-tenant GitHub Actions runners. Drop-in replacement for GitHub-hosted runners — change the `runs-on` label and everything else stays the same.
+Depot provides managed, ephemeral, single-tenant GitHub Actions runners. Replace the GitHub-hosted `runs-on` label with a Depot label.
 
 **Requirement:** Repository must be owned by a GitHub organization (not a personal account).
 
 ## Depot MCP Tools
 
-Use the Depot MCP tools when they are available. Where there is no shell, as in ChatGPT, the tools are the only way to act on Depot. Where the `depot` CLI is also available, the tools and the `depot jobs` commands read the same data. Workflow files are still edited in the repository.
+Use Depot MCP tools or `depot jobs` to read job data. Edit workflow files in the repository.
 
 The tools act on the organization that the user selected when they connected Depot. They cover GitHub Actions jobs that run on Depot runners. For Depot CI jobs, use the Depot CI tools, such as `list_ci_runs`.
 
@@ -86,12 +82,11 @@ Use a single label. Format: `depot-{os}-{version}[-{arch}][-{size}]`
 
 The minutes multiplier is the billing driver: billed minutes = elapsed minutes × multiplier, so larger runners consume your included minutes faster.
 
-Ubuntu 22.04 also available: `depot-ubuntu-22.04`, `depot-ubuntu-22.04-4`, etc.
+Ubuntu 22.04 uses the same size suffixes with `depot-ubuntu-22.04`.
 
-### Ubuntu (ARM — Graviton4)
+### Ubuntu (ARM: Graviton4)
 
-Same sizes and pricing as Intel. Add `-arm` suffix:
-`depot-ubuntu-24.04-arm`, `depot-ubuntu-24.04-arm-4`, `depot-ubuntu-24.04-arm-8`, etc.
+Same sizes and pricing as x86. Insert `-arm` before the size suffix, for example `depot-ubuntu-24.04-arm-4`; omit the size for 2 CPUs.
 
 ### Windows Server
 
@@ -101,7 +96,7 @@ Same sizes and pricing as Intel. Add `-arm` suffix:
 | `depot-windows-2025-4` | 4 | 16 GB | $0.016 | 4x |
 | `depot-windows-2025-8` through `-64` | 8–64 | 32–256 GB | $0.032–$0.256 | 8x–64x |
 
-Windows Server 2022 also available: `depot-windows-2022`, etc.
+Windows Server 2022 uses the same size suffixes with `depot-windows-2022`.
 **Windows limitation:** No Hyper-V (AWS EC2 limitation), so Docker workloads that require it are unlikely to work.
 
 ### macOS (Apple M2 on macOS 15, M4 on macOS 26 and 27)
@@ -118,7 +113,7 @@ macOS jobs queue when demand exceeds available capacity. Allow for hardware-rela
 
 ### Aliases
 
-`depot-ubuntu-latest` → Ubuntu 24.04, `depot-windows-latest` → Windows 2025. Use an explicit macOS label to pin the OS version.
+`depot-ubuntu-latest` → Ubuntu 24.04, `depot-windows-latest` → Windows 2025, `depot-macos-latest` → macOS 27. Use an explicit macOS label to pin the OS version.
 
 ## Migration Example
 
@@ -138,27 +133,27 @@ jobs:
 ## Common Mistakes
 
 ```yaml
-# ❌ WRONG — multiple labels cause stability issues
+# ❌ WRONG: multiple labels cause stability issues
 runs-on: [self-hosted, depot-ubuntu-24.04]
 
-# ✅ CORRECT — always use a single Depot runner label
+# ✅ CORRECT: always use a single Depot runner label
 runs-on: depot-ubuntu-24.04-4
 ```
 
 ## Caching
 
-Actions using the GitHub Actions cache API automatically use **Depot Cache** — no config changes needed. This includes `actions/cache`, `actions/setup-node`, `actions/setup-python`, `actions/setup-java`, and any action using `@actions/cache`.
+Actions using the GitHub Actions cache API automatically use **Depot Cache**: no config changes needed. This includes `actions/cache`, `actions/setup-node`, `actions/setup-python`, `actions/setup-java`, and any action using `@actions/cache`.
 
 **Pre-configured build tool caches** (zero config on Depot runners):
 
 |Tool     |What's pre-configured                                         |
 |---------|--------------------------------------------------------------|
-|Turborepo|`TURBO_API` env var set — just run `turbo build`              |
-|Bazel    |`~/.bazelrc` pre-populated — just run `bazel build //...`     |
-|sccache  |`SCCACHE_WEBDAV_ENDPOINT` set — use `RUSTC_WRAPPER: 'sccache'`|
+|Turborepo|`TURBO_API` env var set: just run `turbo build`              |
+|Bazel    |`~/.bazelrc` pre-populated: just run `bazel build //...`     |
+|sccache  |`SCCACHE_WEBDAV_ENDPOINT` set: use `RUSTC_WRAPPER: 'sccache'`|
 |Maven    |`settings.xml` pre-populated (cache id `depot-cache`)         |
-|Pants    |`pants.toml` pre-configured — just run `pants package ::`     |
-|moonrepo |Env vars set — just run `moon run build`                      |
+|Pants    |`pants.toml` pre-configured: just run `pants package ::`     |
+|moonrepo |Env vars set: just run `moon run build`                      |
 |Xcode 26+|Compilation caching uses Depot Cache automatically on Depot macOS runners|
 
 Cache behavior: repository-scoped, encrypted, up to 1000 MiB/s throughput, configurable retention (7/14/30 days).
@@ -182,12 +177,7 @@ For Xcode, the runner sets `XCODE_XCCONFIG_FILE` only when the job does not supp
 
 ## Access Private Endpoints with Tailscale
 
-Use Tailscale when jobs need to reach private services (internal APIs, databases, private subnets) without static IP allowlists.
-
-How it works on Depot:
-- Depot GitHub Actions runners join your tailnet as ephemeral nodes at job start.
-- Access is controlled with your Tailscale ACLs (recommended tag: `tag:depot-runner`).
-- No workflow YAML changes are required just to connect runners to private endpoints.
+Depot runners join your Tailscale tailnet as ephemeral nodes at job start, without workflow changes. Control private-service access through Tailscale ACLs.
 
 Setup:
 1. In Tailscale ACLs, create a runner tag (for example `tag:depot-runner`) under `tagOwners`.
@@ -271,7 +261,7 @@ steps:
 |--------------------------------------------|---------------------------------------------------------------------------------------------------|
 |"No space left on device"                   |OS uses ~70 GB disk; upgrade to larger runner or clean disk in workflow                            |
 |"Lost communication with server"            |Check status.depot.dev; check org usage caps                                                       |
-|"Operation was canceled"                    |Manual cancel, concurrency cancel-in-progress, or OOM — check memory in dashboard                  |
-|"Unable to get ACTIONS_ID_TOKEN_REQUEST_URL"|Dependabot doesn't support OIDC — use `DEPOT_TOKEN` secret                                         |
+|"Operation was canceled"                    |Manual cancel, concurrency cancel-in-progress, or OOM: check memory in dashboard                  |
+|"Unable to get ACTIONS_ID_TOKEN_REQUEST_URL"|Dependabot doesn't support OIDC: use `DEPOT_TOKEN` secret                                         |
 |Workflows not starting                      |Verify single runner label; check runner group allows the repo; verify Depot GitHub App permissions|
 |Stuck workflows                             |Force cancel via GitHub API: `POST /repos/{owner}/{repo}/actions/runs/{id}/force-cancel`           |

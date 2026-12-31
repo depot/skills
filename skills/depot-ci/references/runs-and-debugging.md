@@ -1,35 +1,35 @@
 # Depot CI: runs, monitoring, and debugging reference
 
-Full command surface for finding, inspecting, monitoring, debugging, and mutating CI runs. SKILL.md keeps the common examples and a command index; load this file when you need a complete flag table, JSON output shape, or a command not shown inline (`summary`, `metrics`, `artifacts`, `diagnose`, `tests`, `workflow list/show`, `cancel`, `rerun`, `retry`).
+Commands, flags, and output formats for inspecting and controlling Depot CI runs.
 
 **Common flags:** every command below also accepts `--org <id>` (organization ID, required when the user belongs to multiple organizations) and `--token <token>` (Depot API token). They're omitted from the per-command tables to cut noise. Commands that emit JSON use `-o, --output json`.
 
 ## Contents
 
-- [`depot ci run list`](#depot-ci-run-list) — list runs (triage entrypoint)
-- [`depot ci run show`](#depot-ci-run-show) — flat record for one run
-- [`depot ci workflow list`](#depot-ci-workflow-list) — list workflow executions with job counts
-- [`depot ci workflow show`](#depot-ci-workflow-show) — one workflow's executions, jobs, attempts
-- [`depot ci status`](#depot-ci-status) — full run → workflow → job → attempt hierarchy
+- [`depot ci run list`](#depot-ci-run-list): list runs (triage entrypoint)
+- [`depot ci run show`](#depot-ci-run-show): flat record for one run
+- [`depot ci workflow list`](#depot-ci-workflow-list): list workflow executions with job counts
+- [`depot ci workflow show`](#depot-ci-workflow-show): one workflow's executions, jobs, attempts
+- [`depot ci status`](#depot-ci-status): full run → workflow → job → attempt hierarchy
 - [`depot ci job`](#depot-ci-job): requested runner, attempt resources, and end reasons
-- [`depot ci logs`](#depot-ci-logs) — fetch or follow job logs
+- [`depot ci logs`](#depot-ci-logs): fetch or follow job logs
 - [`depot ci steps`](#depot-ci-steps): recorded step status and timing
-- [`depot ci summary`](#depot-ci-summary) — step summary markdown
-- [`depot ci metrics`](#depot-ci-metrics) — CPU and memory utilization
-- [`depot ci artifacts`](#depot-ci-artifacts) — list and download run artifacts
-- [`depot ci diagnose`](#depot-ci-diagnose) — diagnose failed runs
-- [`depot tests`](#depot-tests) — list parsed test results (CI and GitHub Actions)
-- [`depot ci ssh`](#depot-ci-ssh) — interactive terminal into a running job
-- [`depot ci cancel`](#depot-ci-cancel) — cancel a run, workflow, or job
-- [`depot ci rerun`](#depot-ci-rerun) — rerun every job in a workflow
-- [`depot ci retry`](#depot-ci-retry) — retry failed/cancelled jobs
-- [Debugging failed runs](#debugging-failed-runs) — the triage flow
+- [`depot ci summary`](#depot-ci-summary): step summary markdown
+- [`depot ci metrics`](#depot-ci-metrics): CPU and memory utilization
+- [`depot ci artifacts`](#depot-ci-artifacts): list and download run artifacts
+- [`depot ci diagnose`](#depot-ci-diagnose): diagnose failed runs
+- [`depot tests`](#depot-tests): list parsed test results (CI and GitHub Actions)
+- [`depot ci ssh`](#depot-ci-ssh): interactive terminal into a running job
+- [`depot ci cancel`](#depot-ci-cancel): cancel a run, workflow, or job
+- [`depot ci rerun`](#depot-ci-rerun): rerun every job in a workflow
+- [`depot ci retry`](#depot-ci-retry): retry failed/cancelled jobs
+- [Debugging failed runs](#debugging-failed-runs): the triage flow
 
 ---
 
 ## `depot ci run list`
 
-The primary entrypoint for debugging active/recent CI activity across workflows. `depot ci run list` returns runs (one entry per triggering event); use `depot ci workflow list` instead when you want per-job-count breakdowns or to filter by workflow name.
+Lists one run per triggering event. Use `depot ci workflow list` for job counts or workflow-name filtering.
 
 ```bash
 # List runs (defaults to queued + running)
@@ -84,7 +84,7 @@ depot ci run show <run-id> --output json
 
 ## `depot ci workflow list`
 
-Returns workflows (one entry per workflow execution within a run, with per-job counts). Use it to filter by workflow `--name` (for example `deploy`), or to see job-count breakdowns rather than run-level status.
+Lists workflow executions with job counts. Filter by workflow name with `--name`.
 
 ```bash
 # List recent workflows (default 50, max 200)
@@ -115,7 +115,7 @@ depot ci workflow list --output json
 
 ## `depot ci workflow show`
 
-Shows a CI workflow, including the parent run context, executions, jobs, and per-job attempt details. For each job, the output includes the latest attempt's ID, status, sandbox ID, session ID, and a ready-to-run `depot ci logs` command; if a job has multiple attempts, all are listed.
+Shows the parent run, workflow executions, jobs, and all attempts. Each job includes its latest attempt's ID, status, sandbox ID, session ID, and `depot ci logs` command.
 
 ```bash
 depot ci workflow show <workflow-id>
@@ -250,9 +250,6 @@ Fetches CPU and memory utilization for one attempt, every attempt of a job, or e
 # Positional attempt ID (text summary of an attempt's CPU/memory)
 depot ci metrics <attempt-id>
 
-# Equivalent with --attempt flag
-depot ci metrics --attempt <attempt-id>
-
 # Every attempt of a job
 depot ci metrics --job <job-id>
 
@@ -320,7 +317,7 @@ depot ci artifacts download <artifact-id> --output-file coverage.zip
 
 ## `depot ci diagnose`
 
-Diagnoses a failed run, workflow, job, or attempt using bounded stored failure context. The command groups similar failures across attempts and, where available, surfaces a diagnosis and a possible fix for each group, with evidence lines and drill-down commands. Exactly one of `--run`, `--workflow`, `--job`, or `--attempt` is required; positional target IDs aren't accepted.
+Groups failures from stored context, with diagnoses, possible fixes, evidence, and inspection commands where available. Supply exactly one of `--run`, `--workflow`, `--job`, or `--attempt`; positional IDs aren't accepted.
 
 The diagnosis and possible fix are AI-generated. Verify each suggestion against the evidence and job logs before changing code.
 
