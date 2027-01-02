@@ -1,24 +1,18 @@
 ---
 name: depot-ci
 description: >
-  Use for Depot CI, which runs GitHub Actions workflow files on Depot. Use when the user wants to
-  find, read, start, cancel, retry, or debug Depot CI runs, workflows, jobs, logs, test results,
-  artifacts, or metrics; migrate workflows with `depot ci migrate`; manage Depot CI secrets and
-  variables; check whether a workflow feature is supported; run Depot CI on Entire repositories; or
-  edit files in the `.depot/` directory. Covers the `depot ci` and `depot tests` commands and the
-  Depot MCP tools, such as `list_ci_runs`, `get_ci_failure_diagnosis`, `get_ci_job_attempt_logs`, and
-  `retry_failed_ci_jobs`.
+  Migrate, configure, run, and debug Depot CI workflows using `depot ci`, `depot tests`, or
+  Depot MCP tools. Use for `.depot/` files, workflow compatibility, secrets, variables, network policies,
+  Entire repositories, and CI jobs, logs, test results, artifacts, and metrics.
 ---
 
 # Depot CI
 
-Depot CI is a programmable CI system for engineers and agents. Workflows in Depot CI run entirely on Depot compute with built-in job visibility, debuggability, and control. GitHub Actions is the first syntax Depot CI supports: migrate your existing GitHub Actions workflows, and get fast, reliable runs on optimized infrastructure.
-
-This SKILL.md covers the core workflow plus the most common commands. Detailed flag tables, JSON output shapes, and less-common commands live in focused files under `references/`, pointed to from the relevant sections below. Load a reference file only when you need the detail it contains.
+Depot CI runs GitHub Actions workflows on Depot compute. Load the linked references as needed for detailed flags, output formats, and compatibility rules.
 
 ## Depot MCP Tools
 
-Use the Depot MCP tools when they are available. Where there is no shell, as in ChatGPT, the tools are the only way to act on Depot. Where both the tools and the `depot` CLI are available, use the tools to inspect and control runs. Use the CLI for tasks that need the local checkout, such as `depot ci migrate`, `depot ci run` with uncommitted changes, and `depot ci ssh`.
+Prefer Depot MCP tools to inspect and control runs. Use the CLI for tasks that need a local checkout or terminal: `depot ci migrate`, `depot ci run` with uncommitted changes, and `depot ci ssh`.
 
 The tools act on the organization that the user selected when they connected Depot. If expected runs or workflows are missing, ask the user to confirm which organization they connected.
 
@@ -53,10 +47,6 @@ The tools never return or accept secret values, and there are no tools for CI va
 
 Before calling a tool that starts, cancels, retries, changes, or deletes something, or `submit_ci_job_input`, state what it will change. Call it only when the user asked for that change or confirms it. An input job can be an approval step for a deployment, so submit only the values that the user chose.
 
-## Architecture
-
-Three subsystems: **compute** (provisions and executes work), **orchestrator** (schedules multi-step workflows, handles dependencies), **GitHub Actions parser** (translates Actions YAML into orchestrator workflows). The system is fully programmable.
-
 ## Common flags
 
 Nearly every `depot ci` command (and `depot tests`) accepts:
@@ -65,7 +55,7 @@ Nearly every `depot ci` command (and `depot tests`) accepts:
 - `--token <token>`: Depot API token.
 - `-o, --output json`: machine-readable output, useful for agents and scripting. Most `depot ci` subcommands accept the `-o` shorthand, but `depot tests`, `depot ci secrets`, and `depot ci vars` accept only the long `--output` form.
 
-Per-command tables in the reference files omit these to cut noise; assume they're available.
+Reference flag tables omit `--org` and `--token`.
 
 ## Org Context Check for Multi-Org Users
 
@@ -117,7 +107,7 @@ This creates and runs a one-shot GitHub Actions workflow on a temporary branch t
 
 ## Managing Secrets and Variables
 
-Secrets (referenced as `${{ secrets.NAME }}`, encrypted, never readable after creation) and variables (referenced as `${{ vars.NAME }}`, values readable) share a **variant model**. A name groups one or more variants; each variant holds a value plus optional selectors (`--repo`, `--env`, `--branch`, `--workflow`) that match jobs by repository, GitHub environment, branch, and workflow file. A variant with no selectors applies to every job in the organization. The CLI manages all four selector kinds directly, so variants no longer require the dashboard.
+Secrets (`${{ secrets.NAME }}`) are encrypted and never readable after creation. Variable values (`${{ vars.NAME }}`) are readable. Both use **variants**: values scoped by `--repo`, `--env`, `--branch`, and `--workflow` selectors. A variant with no selectors applies organization-wide, subject to job trust rules. Manage all four selectors through the CLI.
 
 Secret values come from an interactive prompt, piped stdin, or `KEY=VALUE` bulk pairs (no `--value` flag for secrets). Variable values use `--value`, a prompt, or `KEY=VALUE` pairs.
 
@@ -136,7 +126,7 @@ depot ci vars list
 depot ci vars remove VAR_NAME
 ```
 
-**For the full command surface** (the `set`, `bulk`, and `get` secrets subcommands, every flag table, and how Depot resolves which variant wins at run time), read `references/secrets-and-variables.md`.
+Read `references/secrets-and-variables.md` for all flags, `set`/`bulk`/`get`, and variant matching, including pull requests and local runs.
 
 ### Credential safety
 
@@ -202,11 +192,11 @@ The `depot.actor` context identifies who created the run; `depot.triggering_acto
 
 ## Custom Images
 
-Build a custom image once and reuse it across Linux jobs to skip repeated setup steps. A custom image is a snapshot of a Depot CI Linux sandbox, stored in your org's Depot registry. Custom images and cache disk mounting are not supported on macOS sandboxes.
+Reuse a Depot CI Linux sandbox snapshot as a custom image to skip setup steps. Custom images live in your organization's Depot Registry. Custom images and cache disk mounting are Linux-only.
 
 ### Build the image
 
-Add the `snapshot:` keyword to a job that runs your setup steps. After the steps complete, Depot captures the sandbox state and pushes it to the Depot registry as a reusable image. Snapshot jobs first check whether the requested tags already exist: if they do, Depot skips the job and reuses the snapshot; if not, Depot runs the job and creates it.
+Add `snapshot:` to a setup job. Depot reuses an existing snapshot when the requested tags exist; otherwise, Depot runs the job and saves the sandbox state to Depot Registry.
 
 ```yaml
 jobs:
@@ -258,7 +248,7 @@ Available sizes: `2x8`, `4x16`, `8x32`, `16x64`, `32x128`, `64x256` (CPUs x RAM 
 
 ## Parallel Steps
 
-Depot CI supports running steps concurrently within a single job using `parallel:` blocks, reducing job duration to the slowest branch rather than the sum of all steps. This is a Depot CI-specific feature, not compatible with GitHub Actions runners.
+Use `parallel:` to run steps concurrently within a Depot CI job. GitHub Actions runners don't support `parallel:`.
 
 Use `parallel:` inside `steps:` with individual steps or `sequential:` groups. Each branch starts from the same job state; step outputs, environment variable, and `$GITHUB_PATH` changes from all branches are merged back when the block completes.
 
@@ -319,7 +309,7 @@ Set `continue-on-error: true` on an individual step inside a `parallel:` block t
 
 ## Retry Steps
 
-Automatically re-run a failed `run:` step to recover from flaky commands (network blips, transient registry errors) by adding a `retry:` key. Depot re-runs the step in place after a backoff delay and lets the job continue if a later attempt succeeds. Retries fire on any non-zero exit (no exit-code filtering) and are supported on `run:` steps only; `retry:` on a `uses:` action step is rejected at parse time, because actions carry `post:` and state machinery that is unsafe to re-run.
+Add `retry:` to retry a `run:` step after any non-zero exit, with a backoff delay. The job continues if an attempt succeeds. `retry:` on `uses:` steps is rejected because action state and cleanup cannot safely be replayed.
 
 Shorthand form sets the number of additional attempts:
 
@@ -341,7 +331,7 @@ steps:
       max-delay-seconds: 60 # cap on a single delay (default 60)
 ```
 
-`retries: N` means up to `N + 1` total runs. `constant` waits `delay-seconds` before every retry; `exponential` doubles the wait each attempt (attempt _n_ waits `delay-seconds × 2^(n-1)`) up to `max-delay-seconds`. `timeout-minutes` applies per attempt (each gets a fresh budget), and `continue-on-error` is applied only after all retries are exhausted. State is not reset between attempts, since retries reuse the same sandbox, so prepend your own cleanup if a step needs a clean slate.
+`retries: N` allows `N + 1` total runs. `constant` waits `delay-seconds` between attempts; `exponential` doubles the delay up to `max-delay-seconds`. `timeout-minutes` resets per attempt; `continue-on-error` applies after all retries fail. Retries reuse sandbox state, so add cleanup when a step needs a fresh start.
 
 ## Sandbox Capabilities
 
@@ -353,6 +343,12 @@ Completed GitHub checks include errors, annotations, step summaries from `$GITHU
 If GitHub API limits delay check updates, organization owners can connect **Depot Checks** through **Depot Checks 5** under Settings → Connections → GitHub Checks. Depot Code Access must already be connected. Give the checks apps access to the same repositories. If an approved connection remains pending, use **Finish connecting**.
 
 Before adding checks apps, set required Depot check sources to **Any source**, because multiple apps can publish the same name. **Any source** also permits other repository writers to satisfy that name. Keep a pinned source and skip additional apps when app-specific trust is required. Existing checks stay with their original app and can still encounter its rate limit.
+
+## Network policies
+
+Organization owners restrict outbound access in **Settings → Network policies → Assignments → CI workflows**. Workflow overrides take precedence over repository overrides, then **All repositories**. Use a workflow filename such as `ci.yml`; changes apply to new jobs.
+
+Inspect a completed job's **Network** tab for DNS queries, connections, denied destinations, and the applied profile revision. Required Depot infrastructure stays allowed. See [Network policies](https://depot.dev/docs/network-policies) for rule formats and rollout steps.
 
 ## OIDC for Cloud Authentication
 
@@ -414,8 +410,6 @@ Full command index, all in `references/runs-and-debugging.md`:
 | `depot ci rerun` | Re-run every terminal-state job in a workflow |
 | `depot ci retry` | Retry one failed/cancelled job; `--failed` also reruns downstream jobs |
 
-Read `references/runs-and-debugging.md` when you need a complete flag table, JSON output shape, or any command not shown in the triage examples above.
-
 ## Test Results and Timing-Based Splitting
 
 Use `depot tests` to inspect parsed JUnit results. Use `depot tests split`, `depot tests run`, or `depot tests report` to balance tests with historical timings and upload new reports. These three subcommands run only inside Depot CI or Depot GitHub Actions runner jobs.
@@ -426,21 +420,7 @@ Use `depot tests analytics --ranking flaky --repo owner/repo` to find tests with
 
 ## Compatibility with GitHub Actions
 
-Depot CI executes GitHub Actions YAML workflows. There are a few limitations where compatibility isn't 1:1. The full support and compatibility list is in `references/github-actions-compatibility.md`.
-
-Read the compatibility reference when you need to answer or act on any of the following or similar questions:
-
-- Whether a specific workflow-, job-, or step-level field is supported, for example `concurrency`, `jobs.<id>.environment`, `jobs.<id>.snapshot`, `jobs.<id>.container`, `jobs.<id>.services`, `jobs.<id>.strategy.matrix`, `steps[*].shell`.
-- Whether a trigger event is accepted: the supported list (`push`, `pull_request`, `pull_request_target`, `pull_request_review`, `pull_request_review_comment`, `issue_comment`, `discussion`, `delete`, `deployment_status`, `repository_dispatch`, `schedule`, `workflow_call`, `workflow_dispatch`, `workflow_run`, `merge_group`) and the GitHub-only events Depot CI rejects (for example, `release`, `issues`, `deployment`, `branch_protection_rule`).
-- Which expression contexts (`github`, `env`, `vars`, `secrets`, `needs`, `strategy`, `matrix`, `steps`, `job`, `runner`, `inputs`, `depot`) and functions (`always()`, `success()`, `failure()`, `cancelled()`, `case()`, `contains()`, `startsWith()`, `endsWith()`, `format()`, `join()`, `toJSON()`, `fromJSON()`, `hashFiles()`) are available.
-- Which `permissions` scopes work (`actions`, `checks`, `code-quality`, `contents`, `discussions`, `id-token`, `issues`, `packages`, `pull-requests`, `security-events`, `statuses`). Request `code-quality`, `issues`, and `discussions` explicitly because `read-all` and `write-all` exclude them.
-- Which action types run (JavaScript Node 12/16/20/24, Composite, Docker).
-- Which Linux or macOS `runs-on` labels and sandbox sizes to use, and how unrecognized labels are treated.
-- Diagnosing why `depot ci migrate` auto-disabled a job, stripped a trigger from `on:`, or remapped a `runs-on` label.
-- Calling cross-repository reusable workflows with supported refs and repository access.
-- Checking fork pull request trust and environment secret selection, including unsupported GitHub environment protections.
-
-For routine migrate, run, secrets, or debug tasks that don't depend on a specific GHA feature, you don't need to load `references/github-actions-compatibility.md`.
+Read `references/github-actions-compatibility.md` before choosing runner labels, checking feature support, or resolving migration warnings. The reference covers workflow fields, triggers, expressions, permissions, action runtimes, reusable workflows, and pull request trust.
 
 ## Directory Structure
 
@@ -462,5 +442,4 @@ your-repo/
 | Using a branch ref for a cross-repo reusable workflow | Use a full commit SHA or supported version tag; see the compatibility reference |
 | Expecting branch/env variants need the dashboard | The CLI manages variants directly via `--repo`/`--env`/`--branch`/`--workflow` selectors |
 | Running in the wrong org context              | Check `depot org show`, list with `depot org list`, then switch org or pass `--org <id>` |
-| Forgetting `--org` flag with multiple orgs    | Migration or run commands may miss the expected repo/workflow; specify `--org <id>`      |
 | Workflows with Windows runner labels | Windows is unsupported; use supported Linux or macOS labels from the compatibility reference |

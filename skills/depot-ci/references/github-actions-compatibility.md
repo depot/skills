@@ -1,6 +1,6 @@
 # Depot CI compatibility with GitHub Actions
 
-Depot CI runs GitHub Actions YAML on Depot's own orchestrator and compute, so most workflows execute unmodified. The lists below enumerate exactly which GHA features Depot CI accepts, which it ignores, and which it rejects. They mirror `app/content/docs/ci/compatibility.mdx` in the Depot docs repo.
+Use this reference to check which GitHub Actions features Depot CI supports.
 
 These lists describe GitHub repositories. For Entire, read `entire.md`; for Origin, also check https://depot.dev/docs/ci/integrations/origin#origin-compatibility-findings.
 
@@ -50,6 +50,10 @@ Fork `pull_request`, `pull_request_review`, and `pull_request_review_comment` ru
 
 `pull_request_target` runs the default-branch workflow and is trusted even for fork pull requests. Do not run untrusted pull request code in a job that receives secrets or a write token.
 
+### Cache access
+
+Default-branch cache writes require a `push`, `schedule`, `workflow_dispatch`, `repository_dispatch`, `delete`, or `api` run and the usual job permissions. Other triggers cannot write that cache. Runs with uploaded workflows or workspace patches have no branch-isolated cache access.
+
 ### Environments
 
 Use `environment: production`, `environment.name`, or an expression-valued environment name to select matching secrets and variables. Names match exactly and are case-sensitive. Depot does not enforce GitHub environment reviewers, wait timers, or deployment-branch protections. Read [secrets-and-variables.md](secrets-and-variables.md) before restricting deployment credentials.
@@ -65,6 +69,8 @@ Use `environment: production`, `environment.name`, or an expression-valued envir
 ### Permissions
 
 `actions`, `checks`, `code-quality`, `contents`, `discussions`, `id-token`, `issues`, `packages`, `pull-requests`, `security-events`, `statuses`
+
+When neither the workflow nor job declares `permissions`, `GITHUB_TOKEN` defaults to `contents: read` and `packages: read`. Explicit permission maps replace the defaults; request needed write scopes.
 
 Use the hyphenated `pull-requests` key. Unknown permission keys are ignored when configuring `GITHUB_TOKEN`; operations that need those permissions can still fail.
 
@@ -130,14 +136,6 @@ Jobs without a `depot-*` label fall back to `depot-ubuntu-latest`. Check migrati
 
 ## Migration behavior
 
-`depot ci migrate` reads workflows under `.github/workflows/`, transforms them, and writes copies under `.depot/workflows/`. When it encounters an unsupported feature, it does one of the following with inline comments explaining the change:
-
-- **Unsupported triggers** are removed from the `on:` block.
-- **Jobs that depend on unsupported features** are commented out and labeled `DISABLED`.
-- **`runs-on` labels** are remapped to Depot equivalents (for example, `ubuntu-latest` → `depot-ubuntu-latest`).
-- **Unavailable GitHub runner labels** remain unchanged with a warning. Custom or conflicting labels also produce warnings in the migration summary. Choose a supported Depot runner before activating the workflow.
-- **`.github/` path references** in copied files are rewritten to their `.depot/` equivalents.
-
-If a user reports an auto-disabled job or a stripped trigger after migration, cross-reference the "Not Supported" list above to explain why.
+`depot ci migrate` copies workflows to `.depot/workflows/`, remaps labels and paths, and comments out unsupported features. See [migration.md](migration.md) for transformations and flags. Use the unsupported list above to explain disabled jobs or removed triggers.
 
 The CLI migration analyzer can still report external reusable workflows as unsupported even though the backend supports them. Check the supported reference and access rules above before replacing an external workflow with an inline copy.

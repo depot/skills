@@ -1,6 +1,6 @@
 # Usage analysis
 
-Use an organization API token or read-only organization token in `DEPOT_TOKEN` or `--token`. These commands do not prompt for login or read stored login credentials. The token determines the organization.
+Supply an organization API token through `DEPOT_TOKEN` or `--token`. Dashboard-created tokens also grant write access; existing read-only organization tokens work. The token selects the organization. Usage commands neither prompt for login nor read stored login credentials.
 
 ## Daily series and totals
 

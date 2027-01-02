@@ -1,13 +1,10 @@
 ---
 name: depot-container-builds
 description: >
-  Use for Depot container builds. Use when the user wants to build Docker images with `depot build` or
-  `depot bake`, build images for several platforms such as linux/amd64 and linux/arm64, push or load
-  images, use Docker Compose or bake files, set up build caching, or move `docker build` or `docker
-  buildx` commands to Depot. Also use to find, read, cancel, or debug builds and their step logs, to
-  change project build settings such as builder size and autoscaling, and to manage Depot Registry
-  repositories, images, tokens, retention, and upstreams. Covers the `depot` CLI and the Depot MCP
-  tools, such as `list_builds`, `get_build_steps`, and `get_build_step_logs`.
+  Build, push, and load Docker images with Depot; inspect, cancel, and debug builds. Use for `depot build`,
+  `depot bake`, Docker Compose, multi-platform builds, build caching, builder sizing and
+  autoscaling, outbound network policies, and migrations from Docker Buildx. Also manage Depot Registry repositories,
+  images, tokens, retention, and upstreams through the CLI or Depot MCP tools.
 ---
 
 # Depot Container Builds
@@ -16,7 +13,7 @@ Depot runs Docker image builds on remote high-performance builders (16 CPU, 32 G
 
 ## Depot MCP Tools
 
-Use the Depot MCP tools when they are available. Where there is no shell, as in ChatGPT, the tools are the only way to act on Depot. The tools cannot start a build, because a build needs a local build context. To start a build, give the user the `depot build` or `depot bake` command to run, or run it yourself where a shell with the `depot` CLI is available.
+Use Depot MCP tools to inspect and manage builds. Starting a build requires a local build context and the CLI: run `depot build` or `depot bake`, or give the user the command if no shell is available.
 
 The tools act on the organization that the user selected when they connected Depot.
 
@@ -51,13 +48,11 @@ depot org switch <org-id>   # Optional: set default org
 
 ## Key Concepts
 
-- Builds run remotely on ephemeral EC2 instances — images stay in remote cache by default
-- Use `--load` to download to local Docker, `--push` to push to a registry, `--save` to store in Depot's ephemeral registry
-- Cache is **fully automatic** on persistent NVMe SSDs — no manual cache config needed
-- Multi-platform builds use **native CPU builders** (no QEMU emulation) for amd64 and arm64 simultaneously
-- All team members on a project share the same layer cache
+- Builds run on ephemeral EC2 instances; images stay in remote cache by default.
+- Layer caching is automatic on persistent NVMe SSDs and shared by the project's team.
+- Multi-platform builds use native amd64 and arm64 builders simultaneously, without QEMU emulation.
 
-## `depot build` — Essential Patterns
+## `depot build`: Essential Patterns
 
 ```bash
 # Build remotely (image stays in remote cache)
@@ -66,7 +61,7 @@ depot build -t repo/image:tag .
 # Build + download to local Docker daemon
 depot build -t repo/image:tag . --load
 
-# Build + push directly to registry (fast — doesn't route through local network)
+# Push directly from the builder to the registry
 depot build -t repo/image:tag . --push
 
 # Multi-platform build (native CPUs, no emulation)
@@ -132,7 +127,7 @@ Choose explicit build IDs or `--all-running --project`, not both. Bulk selection
 
 Cancellation is asynchronous: success means the request was accepted, not that execution stopped. Finished builds are successful no-ops. JSON reports each build's outcome or error; any failed request makes the command fail.
 
-## `depot bake` — Multi-Image Builds
+## `depot bake`: Multi-Image Builds
 
 Drop-in replacement for `docker buildx bake`. Builds multiple images in parallel.
 
@@ -217,10 +212,10 @@ depot configure-docker
 docker build .  # Routes through Depot (look for [depot] prefix in logs)
 ```
 
-**When migrating, remove these flags** — Depot handles caching automatically:
+Depot handles caching automatically. When migrating, remove:
 
-- `--cache-from type=gha` — causes "services aren't available" errors
-- `--cache-to type=gha` — same issue
+- `--cache-from type=gha`: causes "services aren't available" errors
+- `--cache-to type=gha`: same issue
 - Any manual BuildKit cache configuration
 
 ## Common Mistakes
@@ -232,8 +227,8 @@ docker build .  # Routes through Depot (look for [depot] prefix in logs)
 |Expecting image locally after `depot build`           |Add `--load` to download, or `--push` to push to registry                                              |
 |`.git` directory missing in build context             |Add `--build-arg BUILDKIT_CONTEXT_KEEP_GIT_DIR=1`                                                      |
 |Build hangs or "failed to mount" errors               |Reset cache in project settings or via `depot cache reset`                                             |
-|"401 Unauthorized" pulling base images                |Docker Hub rate limit — authenticate with `docker login` or use `public.ecr.aws/docker/library/` mirror|
-|`--load` fails with "client version 1.43 is too old"  |Docker Engine v29 raised the minimum API version to 1.44 — prefix the build with `DOCKER_API_VERSION=1.52 depot build --load .`|
+|"401 Unauthorized" pulling base images                |Docker Hub rate limit: authenticate with `docker login` or use `public.ecr.aws/docker/library/` mirror|
+|`--load` fails with "client version 1.43 is too old"  |Docker Engine v29 raised the minimum API version to 1.44: prefix the build with `DOCKER_API_VERSION=1.52 depot build --load .`|
 |"Keep alive ping failed" / OOM                        |Scale up builder size in project settings or enable autoscaling                                        |
 
 ## Builder Sizes
@@ -263,11 +258,17 @@ depot projects update <project-id> --disable-autoscaling
 
 The positive limit applies per builder instance. The two update flags are mutually exclusive; omitting both preserves the current setting. `depot projects create <name> --max-concurrent-builds 3` enables autoscaling for a new project; creation without the flag leaves autoscaling disabled.
 
+## Network policies
+
+Organization owners assign profiles under **Settings → Network policies → Depot container builds**. A project override replaces **All projects**. Policies cover the entire builder, including Dockerfile `RUN` steps, and changes apply at the next builder start.
+
+Policies and network logs require Depot-hosted builders in AWS regions; your own AWS account and other builder regions aren't covered. Required infrastructure stays allowed. Inspect organization-wide **Network Logs** for blocked build destinations. See [Network policies](https://depot.dev/docs/network-policies#depot-container-builds).
+
 ## Depot Registry
 
 Use `depot registry` to manage organization repositories, images, access tokens, retention, and upstreams. Commands require an organization API token and return JSON. Read `references/registry-management.md` for commands, pagination, and deletion behavior.
 
-Depot Registry is an OCI-compliant registry that works both as a lightweight ephemeral store for build output and as a full primary registry for all your images (including ones not built with Depot). Each org gets its own subdomain `{orgId}.registry.depot.dev`, backed by a global CDN, and stores images and OCI artifacts (Helm charts, AI models) up to 50 GB. Browse repositories, tags, and attestations in the Registry Explorer in the dashboard.
+Depot Registry stores build output, images built with any tool, and OCI artifacts up to 50 GB. Each organization has a CDN-backed registry at `{orgId}.registry.depot.dev`. Browse repositories, tags, and attestations in the dashboard's Registry Explorer.
 
 ```bash
 # Save a Depot build's output to the registry (project-scoped, no tagging step)
@@ -313,7 +314,7 @@ For Docker pulls in Depot CI steps, save a Pull registry access token as the `DE
 printf '%s' "$DEPOT_REGISTRY_TOKEN" | docker login <org-id>.registry.depot.dev -u x-token --password-stdin
 ```
 
-**Pull-through cache:** Depot Registry can proxy an external registry and cache its layers on the CDN, so repeat pulls skip the upstream hop (faster CI pulls, global distribution, simpler auth for registries like Google Artifact Registry). Configure an upstream in Registry Settings; supported providers are Docker Hub, GitHub Container Registry, GitLab Container Registry, Quay.io, AWS ECR, Google Artifact Registry, Azure Container Registry, and custom registries. Pull-through must be set when the repository is created, it can't be added to an existing repository.
+**Pull-through cache**: Cache external registry layers on Depot's CDN. Configure an upstream in Registry Settings for Docker Hub, GitHub Container Registry, GitLab Container Registry, Quay.io, AWS ECR, Google Artifact Registry, Azure Container Registry, or a custom registry. Enable pull-through when creating the repository; existing repositories cannot add it.
 
 Cached mutable tags such as `latest` are not refreshed from upstream on every pull. Use a new immutable tag or digest to select updated content. Missing or reclaimed content still requires the upstream registry, so caching does not guarantee availability during an upstream outage.
 
@@ -330,4 +331,4 @@ depot build --output type=image,name=repo/image:tag,oci-mediatypes=true,compress
 depot build -t repo/image:tag --push --output type=image,soci=true,compression=gzip,force-compression=true,oci-mediatypes=true .
 ```
 
-SOCI only indexes gzip layers, so `compression=gzip` is required and `force-compression=true` ensures every layer (including base-image layers) is indexed. The index is written alongside unchanged layers in the registry, so there's no separate post-push step; layers under 10 MB are skipped by default (`soci-min-layer-size` to change). To get the startup benefit, the pulling platform must use the SOCI snapshotter: AWS Fargate does this automatically, and Amazon EKS/EC2 or your own hosts need the soci-snapshotter enabled in containerd.
+SOCI requires gzip layers; use `force-compression=true` to include base-image layers. The build writes the index alongside the layers, with no post-push step. Layers under 10 MB are skipped; change the threshold with `soci-min-layer-size`. Lazy loading requires the SOCI snapshotter: Fargate enables it automatically; EKS, EC2, and other hosts need it enabled in containerd.

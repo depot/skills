@@ -1,6 +1,6 @@
 # Depot CI OIDC for cloud authentication
 
-Depot CI supports OpenID Connect (OIDC) so workflows authenticate to cloud providers (AWS, GCP, Azure) with short-lived tokens instead of static credentials. This file mirrors `app/content/docs/ci/oidc.mdx`.
+Authenticate Depot CI jobs to cloud providers with short-lived OpenID Connect (OIDC) tokens.
 
 Contents:
 
@@ -12,7 +12,7 @@ Contents:
 
 ## How it works and the token
 
-Depot CI automatically issues a signed JWT to each job. Set `permissions: id-token: write` in the workflow YAML for the token to be issued. The cloud provider verifies the token against Depot CI's public endpoint and grants access based on the claims inside it.
+Set `permissions: id-token: write` to let a job request a signed JWT. The cloud provider verifies the signature and grants access based on the token's claims.
 
 - **Issuer (`iss`)**: `https://identity.depot.dev`
 - **JWKS endpoint**: `https://identity.depot.dev/keys`
@@ -86,6 +86,8 @@ Wildcard matches:
 - Everything in a GitHub org: `spiffe://identity.depot.dev/org/<orgID>/ci/github/<owner>/*`
 - A specific repository: `spiffe://identity.depot.dev/org/<orgID>/ci/github/<owner>/<repo>/*`
 - A specific branch: `spiffe://identity.depot.dev/org/<orgID>/ci/github/<owner>/<repo>/ref/<ref>/sandbox/*`
+
+GitHub `pull_request`, `pull_request_review`, and `pull_request_review_comment` runs use `refs/pull/<number>/merge`; Origin uses `refs/changes/<number>/merge`. Merged `pull_request` runs with activity `closed` use the destination branch; `pull_request_target` uses the default branch. Runs with uploaded workflow content or a workspace patch use the checked-out commit SHA as their OIDC ref, so branch-scoped policies don't match.
 
 AWS IAM exposes standard OIDC claims such as `aud` and `sub`, but it does not expose Depot's GitHub-compatible custom claims as condition keys. On AWS, match `identity.depot.dev:sub` with `StringLike`. Providers that map arbitrary claims into trust conditions can instead match flat claims such as `repository`, `repository_owner`, and `ref`.
 
