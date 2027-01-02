@@ -3,7 +3,7 @@ name: depot-container-builds
 description: >
   Build, push, and load Docker images with Depot; inspect, cancel, and debug builds. Use for `depot build`,
   `depot bake`, Docker Compose, multi-platform builds, build caching, builder sizing and
-  autoscaling, and migrations from Docker Buildx. Also manage Depot Registry repositories,
+  autoscaling, outbound network policies, and migrations from Docker Buildx. Also manage Depot Registry repositories,
   images, tokens, retention, and upstreams through the CLI or Depot MCP tools.
 ---
 
@@ -257,6 +257,12 @@ depot projects update <project-id> --disable-autoscaling
 ```
 
 The positive limit applies per builder instance. The two update flags are mutually exclusive; omitting both preserves the current setting. `depot projects create <name> --max-concurrent-builds 3` enables autoscaling for a new project; creation without the flag leaves autoscaling disabled.
+
+## Network policies
+
+Organization owners assign profiles under **Settings → Network policies → Depot container builds**. A project override replaces **All projects**. Policies cover the entire builder, including Dockerfile `RUN` steps, and changes apply at the next builder start.
+
+Policies and network logs require Depot-hosted builders in AWS regions; your own AWS account and other builder regions aren't covered. Required infrastructure stays allowed. Inspect organization-wide **Network Logs** for blocked build destinations. See [Network policies](https://depot.dev/docs/network-policies#depot-container-builds).
 
 ## Depot Registry
 

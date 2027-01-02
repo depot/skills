@@ -3,7 +3,7 @@ name: depot-github-runners
 description: >
   Configure and debug GitHub Actions jobs on Depot runners using `depot jobs` or Depot MCP
   tools. Use for `depot-ubuntu`, `depot-windows`, and `depot-macos` labels, runner sizing,
-  Arm support, Depot Cache, Tailscale, Dependabot, logs, test results, and job metrics.
+  Arm support, Depot Cache, network policies and egress filtering, Tailscale, Dependabot, logs, test results, and job metrics.
 ---
 
 # Depot GitHub Actions Runners
@@ -174,6 +174,14 @@ Read-only cache access can restore permitted entries but cannot save new ones. C
 To disable auto-cache: org settings → turn off "Allow Actions jobs to automatically connect to Depot Cache."
 
 For Xcode, the runner sets `XCODE_XCCONFIG_FILE` only when the job does not supply its own configuration file. Set `DEPOT_XCODE_CACHE_ENABLED: '0'` to opt out for a job or workflow. Add `depot/xcode-compilation-cache-summary@v1` after the build to report cache statistics. Xcode compilation caching is not supported on local workstations. See https://depot.dev/docs/cache/integrations/xcode for build settings and troubleshooting.
+
+## Network policies
+
+Organization owners assign outbound allow/deny profiles under **Settings → Network policies → Assignments → CI workflows**. Workflow overrides take precedence over repository overrides, then **All repositories**. Changes apply to newly started runners.
+
+Windows EC2 runners don't enforce profiles. Pooled macOS runners use only **All repositories**, not repository or workflow overrides.
+
+Inspect a completed job's **Network** tab for DNS queries, connections, decisions, and the applied profile revision. Required Depot and GitHub Actions infrastructure stays allowed. See [Network policies](https://depot.dev/docs/network-policies) for configuration and supported workloads.
 
 ## Access Private Endpoints with Tailscale
 

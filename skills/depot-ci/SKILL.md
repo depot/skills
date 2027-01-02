@@ -2,7 +2,7 @@
 name: depot-ci
 description: >
   Migrate, configure, run, and debug Depot CI workflows using `depot ci`, `depot tests`, or
-  Depot MCP tools. Use for `.depot/` files, workflow compatibility, secrets and variables,
+  Depot MCP tools. Use for `.depot/` files, workflow compatibility, secrets, variables, network policies,
   Entire repositories, and CI jobs, logs, test results, artifacts, and metrics.
 ---
 
@@ -343,6 +343,12 @@ Completed GitHub checks include errors, annotations, step summaries from `$GITHU
 If GitHub API limits delay check updates, organization owners can connect **Depot Checks** through **Depot Checks 5** under Settings → Connections → GitHub Checks. Depot Code Access must already be connected. Give the checks apps access to the same repositories. If an approved connection remains pending, use **Finish connecting**.
 
 Before adding checks apps, set required Depot check sources to **Any source**, because multiple apps can publish the same name. **Any source** also permits other repository writers to satisfy that name. Keep a pinned source and skip additional apps when app-specific trust is required. Existing checks stay with their original app and can still encounter its rate limit.
+
+## Network policies
+
+Organization owners restrict outbound access in **Settings → Network policies → Assignments → CI workflows**. Workflow overrides take precedence over repository overrides, then **All repositories**. Use a workflow filename such as `ci.yml`; changes apply to new jobs.
+
+Inspect a completed job's **Network** tab for DNS queries, connections, denied destinations, and the applied profile revision. Required Depot infrastructure stays allowed. See [Network policies](https://depot.dev/docs/network-policies) for rule formats and rollout steps.
 
 ## OIDC for Cloud Authentication
 

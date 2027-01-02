@@ -2,7 +2,7 @@
 name: depot-general
 description: >
   Set up the Depot CLI, authentication, organizations, projects, and `depot.json`. Use for API
-  tokens, OIDC trust policies, invoices, usage, credits, build cache resets, Go and Rust caches
+  tokens, OIDC trust policies, network policies and egress filtering, invoices, usage, credits, build cache resets, Go and Rust caches
   (`depot gocache`, `depot cargo`), docs search, and Depot API or SDK access. For container builds,
   GitHub Actions runners, or Depot CI, use the matching Depot skill.
 ---
@@ -254,6 +254,12 @@ For an active self-service Stripe subscription, an organization owner can schedu
 ### Command Triage for Multi-Org Users
 
 For missing projects, workflows, or runs, check `depot org show` and `depot org list`. Switch with `depot org switch <org-id>`, or pass `--org <org-id>` where supported. Prefer explicit `--org` in scripts. Organization-token commands use the token's organization instead.
+
+## Network policies
+
+Organization owners manage outbound access in [Settings → Network policies](https://depot.dev/orgs/_/settings/network-policies). Create reusable allow/deny profiles, then assign them to workloads. Creating a profile alone doesn't enforce it.
+
+Read [references/network-policies.md](references/network-policies.md) for rule formats, assignment precedence, rollout, revisions, and network logs. Use the dashboard for setup; don't invent CLI flags or MCP tools.
 
 ## Command Safety Guardrails
 
